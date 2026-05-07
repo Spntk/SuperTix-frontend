@@ -1,8 +1,9 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 /* eslint-disable react-hooks/immutability */
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Search, MoreHorizontal, Shield, Ban, CheckCircle, User, Pencil } from 'lucide-react'
+import { Search, MoreHorizontal, Shield, Ban, CheckCircle, User, Pencil, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -29,6 +30,7 @@ import {
 } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import toast from 'react-hot-toast'
+import axios from 'axios'
 
 interface UserData {
   id: number
@@ -58,20 +60,31 @@ export default function AdminUsersPage() {
     status: ''
   })
 
+    const fetchUsers = async () => {
+        setIsLoading(true)
+        try {
+            const response = await api.get("/admin/users")
+            setUsers(response.data)
+        } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+                if (error.response) {
+                    toast.error(error.response.data?.message || "Something went wrong")
+                } else if (error.request) {
+                    toast.error("Cannot connect to server")
+                } else {
+                    toast.error("Something went wrong")
+                }
+            } else {
+                toast.error("An unexpected error occurred")
+            }
+        } finally {
+            setIsLoading(false)
+        }
+    }
+
   useEffect(() => {
     fetchUsers()
   }, [])
-
-  const fetchUsers = async () => {
-    try {
-      const res = await api.get('/admin/users')
-      setUsers(res.data)
-    } catch (err) {
-      toast.error("An unexpected error occurred");
-    } finally {
-      setIsLoading(false)
-    }
-  }
 
   const handleUpdateUser = async (id: number, data: {
     email?: string
@@ -85,9 +98,21 @@ export default function AdminUsersPage() {
       await api.put(`/admin/users/${id}`, data)
       fetchUsers()
       toast.success("Updated user successful")
-    } catch (err) {
-      toast.error("An unexpected error occurred");
-    }
+    } catch (error: unknown) {
+            if (axios.isAxiosError(error)) {
+                if (error.response) {
+                    toast.error(error.response.data?.message || "Something went wrong")
+                } else if (error.request) {
+                    toast.error("Cannot connect to server")
+                } else {
+                    toast.error("Something went wrong")
+                }
+            } else {
+                toast.error("An unexpected error occurred")
+            }
+        } finally {
+            setIsLoading(false)
+        }
   }
 
   const filteredUsers = users.filter(user => {
@@ -110,8 +135,6 @@ export default function AdminUsersPage() {
       status: user.status
     })
   }
-
-  if (isLoading) return <div className="p-8">Loading...</div>
 
   return (
     <div className="p-6 lg:p-8">
@@ -156,7 +179,17 @@ export default function AdminUsersPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredUsers.map(user => (
+            {isLoading ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-24 text-center">
+                                <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span>Loading user...</span>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )
+            :filteredUsers.map(user => (
               <TableRow key={user.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
