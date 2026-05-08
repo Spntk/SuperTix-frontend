@@ -14,7 +14,7 @@ import toast from 'react-hot-toast'
 export default function RegisterPage() {
   const router = useRouter()
   const { register, isLoading } = useAuth()
-  
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -32,52 +32,52 @@ export default function RegisterPage() {
   ]
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
-const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    
+
     if (!formData.name || !formData.email || !formData.password) {
-        setError('Please fill in all fields')
-        return
+      setError('Please fill in all fields')
+      return
     }
-    
+
     if (formData.password.length < 8) {
-        setError('Password must be at least 8 characters')
-        return
+      setError('Password must be at least 8 characters')
+      return
     }
-    
+
     if (!/\d/.test(formData.password)) {
-        setError('Password must contain a number')
-        return
+      setError('Password must contain a number')
+      return
     }
-    
+
     if (!/[A-Z]/.test(formData.password)) {
-        setError('Password must contain an uppercase letter')
-        return
+      setError('Password must contain an uppercase letter')
+      return
     }
-    
+
     if (formData.password !== formData.confirmPassword) {
-        setError('Passwords do not match')
-        return
+      setError('Passwords do not match')
+      return
     }
-    
+
     if (!formData.agreeTerms) {
-        setError('Please agree to the terms and conditions')
-        return
+      setError('Please agree to the terms and conditions')
+      return
     }
-    
+
     const success = await register(formData.email, formData.password, formData.name)
-    
+
     if (success) {
-        router.push('/')
-        toast.success("Register Successful")
+      router.push('/')
+      toast.success('Register Successful')
     } else {
-        toast.error('Registration failed. Please try again.')
+      toast.error('Registration failed. Please try again.')
     }
-}
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
@@ -93,9 +93,7 @@ const handleSubmit = async (e: React.FormEvent) => {
             </span>
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Create your account</h1>
-          <p className="mt-2 text-muted-foreground">
-            Join ConcertTix and start booking tickets
-          </p>
+          <p className="mt-2 text-muted-foreground">Join ConcertTix and start booking tickets</p>
         </div>
 
         {/* Form */}
@@ -106,7 +104,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 {error}
               </div>
             )}
-            
+
             <div>
               <Label htmlFor="name">Full Name</Label>
               <Input
@@ -119,7 +117,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 className="mt-1"
               />
             </div>
-            
+
             <div>
               <Label htmlFor="email">Email</Label>
               <Input
@@ -132,7 +130,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 className="mt-1"
               />
             </div>
-            
+
             <div>
               <Label htmlFor="password">Password</Label>
               <div className="relative mt-1">
@@ -153,11 +151,11 @@ const handleSubmit = async (e: React.FormEvent) => {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              
+
               {/* Password Requirements */}
               {formData.password && (
                 <div className="mt-2 space-y-1">
-                  {passwordRequirements.map(req => (
+                  {passwordRequirements.map((req) => (
                     <div
                       key={req.label}
                       className={`flex items-center gap-2 text-xs ${
@@ -171,7 +169,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                 </div>
               )}
             </div>
-            
+
             <div>
               <Label htmlFor="confirmPassword">Confirm Password</Label>
               <Input
@@ -188,10 +186,10 @@ const handleSubmit = async (e: React.FormEvent) => {
             <div className="flex items-start gap-3">
               <Checkbox
                 id="terms"
-                className='cursor-pointer'
+                className="cursor-pointer"
                 checked={formData.agreeTerms}
                 onCheckedChange={(checked) =>
-                  setFormData(prev => ({ ...prev, agreeTerms: checked as boolean }))
+                  setFormData((prev) => ({ ...prev, agreeTerms: checked as boolean }))
                 }
               />
               <label htmlFor="terms" className="text-sm text-muted-foreground cursor-pointer">

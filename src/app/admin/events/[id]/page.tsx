@@ -4,15 +4,37 @@ import { useState, useEffect, use, useCallback } from 'react'
 import Link from 'next/link'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Calendar, Edit, Grid3X3, MapPin, Plus, Save, Trash, Armchair } from 'lucide-react'
+import {
+  ArrowLeft,
+  Calendar,
+  Edit,
+  Grid3X3,
+  MapPin,
+  Plus,
+  Save,
+  Trash,
+  Armchair,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import api from '@/lib/axios'
 
 interface EventDetail {
@@ -27,7 +49,11 @@ interface EventDetail {
   status: string
 }
 
-interface VenueData { id: number; name: string; status: string }
+interface VenueData {
+  id: number
+  name: string
+  status: string
+}
 
 interface ZoneData {
   id: number
@@ -74,7 +100,9 @@ function showAxiosError(error: unknown, fallback = 'Something went wrong') {
   }
 }
 
-interface PageProps { params: Promise<{ id: string }> }
+interface PageProps {
+  params: Promise<{ id: string }>
+}
 
 export default function AdminEventDetailPage({ params }: PageProps) {
   const { id } = use(params)
@@ -89,14 +117,23 @@ export default function AdminEventDetailPage({ params }: PageProps) {
 
   // Info form
   const [infoForm, setInfoForm] = useState({
-    venueId: 0, title: '', description: '',
-    startDate: '', saleStartDate: '', endDate: '', status: 'UPCOMING'
+    venueId: 0,
+    title: '',
+    description: '',
+    startDate: '',
+    saleStartDate: '',
+    endDate: '',
+    status: 'UPCOMING',
   })
 
   // Zone modals
   const [zoneModal, setZoneModal] = useState<'create' | 'edit' | null>(null)
   const [zoneForm, setZoneForm] = useState({
-    name: '', price: 0, type: 'STANDARD', capacity: 0, status: 'AVAILABLE'
+    name: '',
+    price: 0,
+    type: 'STANDARD',
+    capacity: 0,
+    status: 'AVAILABLE',
   })
   const [selectedZone, setSelectedZone] = useState<ZoneData | null>(null)
   const [deleteZone, setDeleteZone] = useState<ZoneData | null>(null)
@@ -121,33 +158,42 @@ export default function AdminEventDetailPage({ params }: PageProps) {
         endDate: res.data.endDate,
         status: res.data.status,
       })
-    } catch (err) { showAxiosError(err, 'Failed to load event') }
+    } catch (err) {
+      showAxiosError(err, 'Failed to load event')
+    }
   }, [eventId])
 
   const fetchVenues = useCallback(async () => {
     try {
       const res = await api.get('/venue')
       setVenues(res.data)
-    } catch { toast.error('Failed to load venues') }
+    } catch {
+      toast.error('Failed to load venues')
+    }
   }, [])
 
   const fetchZones = useCallback(async () => {
     try {
       const res = await api.get(`/zone/event/${eventId}`)
       setZones(res.data)
-    } catch { toast.error('Failed to load zones') }
+    } catch {
+      toast.error('Failed to load zones')
+    }
   }, [eventId])
 
   const fetchSeats = useCallback(async () => {
     try {
       const res = await api.get(`/seat/event/${eventId}`)
       setSeats(res.data)
-    } catch { toast.error('Failed to load seats') }
+    } catch {
+      toast.error('Failed to load seats')
+    }
   }, [eventId])
 
   useEffect(() => {
-    Promise.all([fetchEvent(), fetchVenues(), fetchZones(), fetchSeats()])
-      .finally(() => setLoading(false))
+    Promise.all([fetchEvent(), fetchVenues(), fetchZones(), fetchSeats()]).finally(() =>
+      setLoading(false)
+    )
   }, [fetchEvent, fetchVenues, fetchZones, fetchSeats])
 
   // Info handlers
@@ -156,7 +202,9 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       await api.put(`/event/update/${eventId}`, infoForm)
       toast.success('Event updated')
       fetchEvent()
-    } catch (err) { showAxiosError(err, 'Failed to update event') }
+    } catch (err) {
+      showAxiosError(err, 'Failed to update event')
+    }
   }
 
   // Zone handlers
@@ -166,7 +214,13 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     setZoneModal('create')
   }
   const openEditZone = (z: ZoneData) => {
-    setZoneForm({ name: z.name, price: z.price, type: z.type, capacity: z.capacity, status: z.status })
+    setZoneForm({
+      name: z.name,
+      price: z.price,
+      type: z.type,
+      capacity: z.capacity,
+      status: z.status,
+    })
     setSelectedZone(z)
     setZoneModal('edit')
   }
@@ -182,7 +236,9 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       setZoneModal(null)
       fetchZones()
       fetchSeats()
-    } catch (err) { showAxiosError(err) }
+    } catch (err) {
+      showAxiosError(err)
+    }
   }
   const handleDeleteZone = async () => {
     if (!deleteZone) return
@@ -192,12 +248,14 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       setDeleteZone(null)
       fetchZones()
       fetchSeats()
-    } catch (err) { showAxiosError(err) }
+    } catch (err) {
+      showAxiosError(err)
+    }
   }
 
   // Seat handlers
   const openCreateSeats = (zoneId?: number) => {
-    setSeatForm({ zoneId: zoneId ?? (zones[0]?.id ?? 0), rowLabel: '', totalSeats: 1 })
+    setSeatForm({ zoneId: zoneId ?? zones[0]?.id ?? 0, rowLabel: '', totalSeats: 1 })
     setSeatModal('create')
   }
   const handleCreateSeats = async () => {
@@ -206,7 +264,9 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('Seats created')
       setSeatModal(null)
       fetchSeats()
-    } catch (err) { showAxiosError(err) }
+    } catch (err) {
+      showAxiosError(err)
+    }
   }
   const handleDeleteSeat = async () => {
     if (!deleteSeat) return
@@ -215,7 +275,9 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('Seat deleted')
       setDeleteSeat(null)
       fetchSeats()
-    } catch (err) { showAxiosError(err) }
+    } catch (err) {
+      showAxiosError(err)
+    }
   }
   const handleClearZoneSeats = async () => {
     if (!deleteZoneSeats) return
@@ -224,17 +286,22 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('All seats cleared')
       setDeleteZoneSeats(null)
       fetchSeats()
-    } catch (err) { showAxiosError(err) }
+    } catch (err) {
+      showAxiosError(err)
+    }
   }
 
   // Group seats by zone
-  const seatsByZone = seats.reduce((acc, s) => {
-    if (!acc[s.zoneId]) acc[s.zoneId] = []
-    acc[s.zoneId].push(s)
-    return acc
-  }, {} as Record<number, SeatData[]>)
+  const seatsByZone = seats.reduce(
+    (acc, s) => {
+      if (!acc[s.zoneId]) acc[s.zoneId] = []
+      acc[s.zoneId].push(s)
+      return acc
+    },
+    {} as Record<number, SeatData[]>
+  )
 
-  const visibleZones = seatZoneFilter ? zones.filter(z => z.id === seatZoneFilter) : zones
+  const visibleZones = seatZoneFilter ? zones.filter((z) => z.id === seatZoneFilter) : zones
 
   if (loading) {
     return <div className="p-8 text-center text-muted-foreground">Loading...</div>
@@ -261,7 +328,11 @@ export default function AdminEventDetailPage({ params }: PageProps) {
             <MapPin className="h-3 w-3" /> {event.venueName}
             <span className="mx-1">•</span>
             <Calendar className="h-3 w-3" />
-            {new Date(event.startDate).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            {new Date(event.startDate).toLocaleString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
           </p>
         </div>
       </div>
@@ -289,53 +360,91 @@ export default function AdminEventDetailPage({ params }: PageProps) {
             <CardContent className="space-y-4">
               <div>
                 <Label>Venue</Label>
-                <Select value={String(infoForm.venueId)}
-                  onValueChange={(v) => setInfoForm(p => ({ ...p, venueId: Number(v) }))}>
-                  <SelectTrigger className="mt-1 cursor-pointer"><SelectValue /></SelectTrigger>
+                <Select
+                  value={String(infoForm.venueId)}
+                  onValueChange={(v) => setInfoForm((p) => ({ ...p, venueId: Number(v) }))}
+                >
+                  <SelectTrigger className="mt-1 cursor-pointer">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {venues.filter(v => v.status === 'ACTIVE').map(v =>
-                      <SelectItem key={v.id} value={String(v.id)} className="cursor-pointer">{v.name}</SelectItem>
-                    )}
+                    {venues
+                      .filter((v) => v.status === 'ACTIVE')
+                      .map((v) => (
+                        <SelectItem key={v.id} value={String(v.id)} className="cursor-pointer">
+                          {v.name}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>Title</Label>
-                <Input className="mt-1" value={infoForm.title}
-                  onChange={(e) => setInfoForm(p => ({ ...p, title: e.target.value }))} />
+                <Input
+                  className="mt-1"
+                  value={infoForm.title}
+                  onChange={(e) => setInfoForm((p) => ({ ...p, title: e.target.value }))}
+                />
               </div>
               <div>
                 <Label>Description</Label>
-                <Input className="mt-1" value={infoForm.description}
-                  onChange={(e) => setInfoForm(p => ({ ...p, description: e.target.value }))} />
+                <Input
+                  className="mt-1"
+                  value={infoForm.description}
+                  onChange={(e) => setInfoForm((p) => ({ ...p, description: e.target.value }))}
+                />
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <Label>Start Date</Label>
-                  <Input className="mt-1" type="datetime-local" value={infoForm.startDate}
-                    onChange={(e) => setInfoForm(p => ({ ...p, startDate: e.target.value }))} />
+                  <Input
+                    className="mt-1"
+                    type="datetime-local"
+                    value={infoForm.startDate}
+                    onChange={(e) => setInfoForm((p) => ({ ...p, startDate: e.target.value }))}
+                  />
                 </div>
                 <div>
                   <Label>Sale Start</Label>
-                  <Input className="mt-1" type="datetime-local" value={infoForm.saleStartDate}
-                    onChange={(e) => setInfoForm(p => ({ ...p, saleStartDate: e.target.value }))} />
+                  <Input
+                    className="mt-1"
+                    type="datetime-local"
+                    value={infoForm.saleStartDate}
+                    onChange={(e) => setInfoForm((p) => ({ ...p, saleStartDate: e.target.value }))}
+                  />
                 </div>
                 <div>
                   <Label>End Date</Label>
-                  <Input className="mt-1" type="datetime-local" value={infoForm.endDate}
-                    onChange={(e) => setInfoForm(p => ({ ...p, endDate: e.target.value }))} />
+                  <Input
+                    className="mt-1"
+                    type="datetime-local"
+                    value={infoForm.endDate}
+                    onChange={(e) => setInfoForm((p) => ({ ...p, endDate: e.target.value }))}
+                  />
                 </div>
               </div>
               <div>
                 <Label>Status</Label>
-                <Select value={infoForm.status}
-                  onValueChange={(v) => setInfoForm(p => ({ ...p, status: v }))}>
-                  <SelectTrigger className="mt-1 cursor-pointer"><SelectValue /></SelectTrigger>
+                <Select
+                  value={infoForm.status}
+                  onValueChange={(v) => setInfoForm((p) => ({ ...p, status: v }))}
+                >
+                  <SelectTrigger className="mt-1 cursor-pointer">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="UPCOMING" className="cursor-pointer">Upcoming</SelectItem>
-                    <SelectItem value="ON_SALE" className="cursor-pointer">On Sale</SelectItem>
-                    <SelectItem value="SOLD_OUT" className="cursor-pointer">Sold Out</SelectItem>
-                    <SelectItem value="COMPLETED" className="cursor-pointer">Completed</SelectItem>
+                    <SelectItem value="UPCOMING" className="cursor-pointer">
+                      Upcoming
+                    </SelectItem>
+                    <SelectItem value="ON_SALE" className="cursor-pointer">
+                      On Sale
+                    </SelectItem>
+                    <SelectItem value="SOLD_OUT" className="cursor-pointer">
+                      Sold Out
+                    </SelectItem>
+                    <SelectItem value="COMPLETED" className="cursor-pointer">
+                      Completed
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -360,11 +469,13 @@ export default function AdminEventDetailPage({ params }: PageProps) {
             <div className="rounded-xl border border-dashed py-16 text-center">
               <Grid3X3 className="mx-auto h-12 w-12 text-muted-foreground" />
               <h3 className="mt-4 font-semibold">No zones yet</h3>
-              <p className="mt-1 text-sm text-muted-foreground">Create a zone to start adding seats.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Create a zone to start adding seats.
+              </p>
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {zones.map(z => {
+              {zones.map((z) => {
                 const seatCount = seatsByZone[z.id]?.length ?? 0
                 return (
                   <Card key={z.id}>
@@ -386,15 +497,25 @@ export default function AdminEventDetailPage({ params }: PageProps) {
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Seats created</span>
-                        <span>{seatCount} / {z.capacity}</span>
+                        <span>
+                          {seatCount} / {z.capacity}
+                        </span>
                       </div>
                       <div className="flex gap-2 pt-2">
-                        <Button variant="outline" size="sm" className="flex-1 cursor-pointer"
-                          onClick={() => openEditZone(z)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 cursor-pointer"
+                          onClick={() => openEditZone(z)}
+                        >
                           <Edit className="h-3 w-3" /> Edit
                         </Button>
-                        <Button variant="outline" size="sm" className="cursor-pointer text-destructive"
-                          onClick={() => setDeleteZone(z)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="cursor-pointer text-destructive"
+                          onClick={() => setDeleteZone(z)}
+                        >
                           <Trash className="h-3 w-3" />
                         </Button>
                       </div>
@@ -409,20 +530,29 @@ export default function AdminEventDetailPage({ params }: PageProps) {
         {/* SEATS TAB */}
         <TabsContent value="seats">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Select value={seatZoneFilter ? String(seatZoneFilter) : 'all'}
-              onValueChange={(v) => setSeatZoneFilter(v === 'all' ? null : Number(v))}>
+            <Select
+              value={seatZoneFilter ? String(seatZoneFilter) : 'all'}
+              onValueChange={(v) => setSeatZoneFilter(v === 'all' ? null : Number(v))}
+            >
               <SelectTrigger className="w-full sm:w-64 cursor-pointer">
                 <SelectValue placeholder="Filter by zone" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all" className="cursor-pointer">All Zones</SelectItem>
-                {zones.map(z =>
-                  <SelectItem key={z.id} value={String(z.id)} className="cursor-pointer">{z.name}</SelectItem>
-                )}
+                <SelectItem value="all" className="cursor-pointer">
+                  All Zones
+                </SelectItem>
+                {zones.map((z) => (
+                  <SelectItem key={z.id} value={String(z.id)} className="cursor-pointer">
+                    {z.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
-            <Button onClick={() => openCreateSeats(seatZoneFilter ?? undefined)}
-              disabled={zones.length === 0} className="cursor-pointer">
+            <Button
+              onClick={() => openCreateSeats(seatZoneFilter ?? undefined)}
+              disabled={zones.length === 0}
+              className="cursor-pointer"
+            >
               <Plus className="h-4 w-4" /> Add Seats
             </Button>
           </div>
@@ -435,14 +565,17 @@ export default function AdminEventDetailPage({ params }: PageProps) {
             </div>
           ) : (
             <div className="space-y-6">
-              {visibleZones.map(z => {
+              {visibleZones.map((z) => {
                 const zoneSeats = seatsByZone[z.id] ?? []
                 // Group by row
-                const byRow = zoneSeats.reduce((acc, s) => {
-                  if (!acc[s.rowLabel]) acc[s.rowLabel] = []
-                  acc[s.rowLabel].push(s)
-                  return acc
-                }, {} as Record<string, SeatData[]>)
+                const byRow = zoneSeats.reduce(
+                  (acc, s) => {
+                    if (!acc[s.rowLabel]) acc[s.rowLabel] = []
+                    acc[s.rowLabel].push(s)
+                    return acc
+                  },
+                  {} as Record<string, SeatData[]>
+                )
                 const sortedRows = Object.keys(byRow).sort()
                 return (
                   <Card key={z.id}>
@@ -457,13 +590,21 @@ export default function AdminEventDetailPage({ params }: PageProps) {
                         </CardDescription>
                       </div>
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="cursor-pointer"
-                          onClick={() => openCreateSeats(z.id)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="cursor-pointer"
+                          onClick={() => openCreateSeats(z.id)}
+                        >
                           <Plus className="h-3 w-3" /> Add
                         </Button>
                         {zoneSeats.length > 0 && (
-                          <Button variant="outline" size="sm" className="cursor-pointer text-destructive"
-                            onClick={() => setDeleteZoneSeats(z)}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="cursor-pointer text-destructive"
+                            onClick={() => setDeleteZoneSeats(z)}
+                          >
                             <Trash className="h-3 w-3" /> Clear
                           </Button>
                         )}
@@ -471,28 +612,43 @@ export default function AdminEventDetailPage({ params }: PageProps) {
                     </CardHeader>
                     <CardContent>
                       {zoneSeats.length === 0 ? (
-                        <p className="text-sm text-muted-foreground py-4 text-center">No seats yet</p>
+                        <p className="text-sm text-muted-foreground py-4 text-center">
+                          No seats yet
+                        </p>
                       ) : (
                         <div className="space-y-2">
-                          {sortedRows.map(row => (
+                          {sortedRows.map((row) => (
                             <div key={row} className="flex flex-wrap items-center gap-2">
                               <span className="w-12 text-sm font-mono font-semibold text-muted-foreground">
                                 Row {row}
                               </span>
-                              {byRow[row].sort((a, b) => a.seatNumber - b.seatNumber).map(s => (
-                                <button key={s.id}
-                                  onClick={() => setDeleteSeat(s)}
-                                  title={`${s.rowLabel}${s.seatNumber} - ${s.status} (click to delete)`}
-                                  className={`h-7 w-7 rounded text-xs font-mono cursor-pointer hover:opacity-80 transition-opacity ${seatStatusColors[s.status] || 'bg-muted'}`}>
-                                  {s.seatNumber}
-                                </button>
-                              ))}
+                              {byRow[row]
+                                .sort((a, b) => a.seatNumber - b.seatNumber)
+                                .map((s) => (
+                                  <button
+                                    key={s.id}
+                                    onClick={() => setDeleteSeat(s)}
+                                    title={`${s.rowLabel}${s.seatNumber} - ${s.status} (click to delete)`}
+                                    className={`h-7 w-7 rounded text-xs font-mono cursor-pointer hover:opacity-80 transition-opacity ${seatStatusColors[s.status] || 'bg-muted'}`}
+                                  >
+                                    {s.seatNumber}
+                                  </button>
+                                ))}
                             </div>
                           ))}
                           <div className="mt-4 flex flex-wrap gap-3 border-t pt-3 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-green-100 border" />Available</span>
-                            <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-yellow-100 border" />Locked</span>
-                            <span className="flex items-center gap-1"><span className="h-3 w-3 rounded bg-red-100 border" />Booked</span>
+                            <span className="flex items-center gap-1">
+                              <span className="h-3 w-3 rounded bg-green-100 border" />
+                              Available
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <span className="h-3 w-3 rounded bg-yellow-100 border" />
+                              Locked
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <span className="h-3 w-3 rounded bg-red-100 border" />
+                              Booked
+                            </span>
                           </div>
                         </div>
                       )}
@@ -515,43 +671,78 @@ export default function AdminEventDetailPage({ params }: PageProps) {
           <div className="space-y-4">
             <div>
               <Label>Name</Label>
-              <Input className="mt-1" value={zoneForm.name}
-                onChange={(e) => setZoneForm(p => ({ ...p, name: e.target.value }))} />
+              <Input
+                className="mt-1"
+                value={zoneForm.name}
+                onChange={(e) => setZoneForm((p) => ({ ...p, name: e.target.value }))}
+              />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Price</Label>
-                <Input className="mt-1" type="number" value={zoneForm.price}
-                  onChange={(e) => setZoneForm(p => ({ ...p, price: Number(e.target.value) }))} />
+                <Input
+                  className="mt-1"
+                  type="number"
+                  value={zoneForm.price}
+                  onChange={(e) => setZoneForm((p) => ({ ...p, price: Number(e.target.value) }))}
+                />
               </div>
               <div>
                 <Label>Capacity</Label>
-                <Input className="mt-1" type="number" value={zoneForm.capacity}
-                  onChange={(e) => setZoneForm(p => ({ ...p, capacity: Number(e.target.value) }))} />
+                <Input
+                  className="mt-1"
+                  type="number"
+                  value={zoneForm.capacity}
+                  onChange={(e) => setZoneForm((p) => ({ ...p, capacity: Number(e.target.value) }))}
+                />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Type</Label>
-                <Select value={zoneForm.type} onValueChange={(v) => setZoneForm(p => ({ ...p, type: v }))}>
-                  <SelectTrigger className="mt-1 cursor-pointer"><SelectValue /></SelectTrigger>
+                <Select
+                  value={zoneForm.type}
+                  onValueChange={(v) => setZoneForm((p) => ({ ...p, type: v }))}
+                >
+                  <SelectTrigger className="mt-1 cursor-pointer">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="VIP" className="cursor-pointer">VIP</SelectItem>
-                    <SelectItem value="PREMIUM" className="cursor-pointer">Premium</SelectItem>
-                    <SelectItem value="STANDARD" className="cursor-pointer">Standard</SelectItem>
-                    <SelectItem value="ECONOMY" className="cursor-pointer">Economy</SelectItem>
+                    <SelectItem value="VIP" className="cursor-pointer">
+                      VIP
+                    </SelectItem>
+                    <SelectItem value="PREMIUM" className="cursor-pointer">
+                      Premium
+                    </SelectItem>
+                    <SelectItem value="STANDARD" className="cursor-pointer">
+                      Standard
+                    </SelectItem>
+                    <SelectItem value="ECONOMY" className="cursor-pointer">
+                      Economy
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {zoneModal === 'edit' && (
                 <div>
                   <Label>Status</Label>
-                  <Select value={zoneForm.status} onValueChange={(v) => setZoneForm(p => ({ ...p, status: v }))}>
-                    <SelectTrigger className="mt-1 cursor-pointer"><SelectValue /></SelectTrigger>
+                  <Select
+                    value={zoneForm.status}
+                    onValueChange={(v) => setZoneForm((p) => ({ ...p, status: v }))}
+                  >
+                    <SelectTrigger className="mt-1 cursor-pointer">
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="AVAILABLE" className="cursor-pointer">Available</SelectItem>
-                      <SelectItem value="SOLD_OUT" className="cursor-pointer">Sold Out</SelectItem>
-                      <SelectItem value="CANCELLED" className="cursor-pointer">Cancelled</SelectItem>
+                      <SelectItem value="AVAILABLE" className="cursor-pointer">
+                        Available
+                      </SelectItem>
+                      <SelectItem value="SOLD_OUT" className="cursor-pointer">
+                        Sold Out
+                      </SelectItem>
+                      <SelectItem value="CANCELLED" className="cursor-pointer">
+                        Cancelled
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -574,8 +765,16 @@ export default function AdminEventDetailPage({ params }: PageProps) {
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">
-            <Button variant="outline" className="cursor-pointer" onClick={() => setDeleteZone(null)}>Cancel</Button>
-            <Button variant="destructive" className="cursor-pointer" onClick={handleDeleteZone}>Delete</Button>
+            <Button
+              variant="outline"
+              className="cursor-pointer"
+              onClick={() => setDeleteZone(null)}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" className="cursor-pointer" onClick={handleDeleteZone}>
+              Delete
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -592,33 +791,54 @@ export default function AdminEventDetailPage({ params }: PageProps) {
           <div className="space-y-4">
             <div>
               <Label>Zone</Label>
-              <Select value={String(seatForm.zoneId)}
-                onValueChange={(v) => setSeatForm(p => ({ ...p, zoneId: Number(v) }))}>
-                <SelectTrigger className="mt-1 cursor-pointer"><SelectValue placeholder="Select zone" /></SelectTrigger>
+              <Select
+                value={String(seatForm.zoneId)}
+                onValueChange={(v) => setSeatForm((p) => ({ ...p, zoneId: Number(v) }))}
+              >
+                <SelectTrigger className="mt-1 cursor-pointer">
+                  <SelectValue placeholder="Select zone" />
+                </SelectTrigger>
                 <SelectContent>
-                  {zones.map(z =>
-                    <SelectItem key={z.id} value={String(z.id)} className="cursor-pointer">{z.name}</SelectItem>
-                  )}
+                  {zones.map((z) => (
+                    <SelectItem key={z.id} value={String(z.id)} className="cursor-pointer">
+                      {z.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Row Label</Label>
-                <Input className="mt-1" placeholder="A" value={seatForm.rowLabel}
-                  onChange={(e) => setSeatForm(p => ({ ...p, rowLabel: e.target.value }))} />
+                <Input
+                  className="mt-1"
+                  placeholder="A"
+                  value={seatForm.rowLabel}
+                  onChange={(e) => setSeatForm((p) => ({ ...p, rowLabel: e.target.value }))}
+                />
               </div>
               <div>
                 <Label>Total Seats</Label>
-                <Input className="mt-1" type="number" min={1} value={seatForm.totalSeats}
-                  onChange={(e) => setSeatForm(p => ({ ...p, totalSeats: Number(e.target.value) }))} />
+                <Input
+                  className="mt-1"
+                  type="number"
+                  min={1}
+                  value={seatForm.totalSeats}
+                  onChange={(e) =>
+                    setSeatForm((p) => ({ ...p, totalSeats: Number(e.target.value) }))
+                  }
+                />
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              Will create seats {seatForm.rowLabel || '?'}1 to {seatForm.rowLabel || '?'}{seatForm.totalSeats}
+              Will create seats {seatForm.rowLabel || '?'}1 to {seatForm.rowLabel || '?'}
+              {seatForm.totalSeats}
             </p>
-            <Button className="w-full cursor-pointer" onClick={handleCreateSeats}
-              disabled={!seatForm.zoneId || !seatForm.rowLabel || seatForm.totalSeats < 1}>
+            <Button
+              className="w-full cursor-pointer"
+              onClick={handleCreateSeats}
+              disabled={!seatForm.zoneId || !seatForm.rowLabel || seatForm.totalSeats < 1}
+            >
               Create Seats
             </Button>
           </div>
@@ -631,12 +851,25 @@ export default function AdminEventDetailPage({ params }: PageProps) {
           <DialogHeader>
             <DialogTitle>Delete Seat</DialogTitle>
             <DialogDescription>
-              Delete seat <strong>{deleteSeat?.rowLabel}{deleteSeat?.seatNumber}</strong> from {deleteSeat?.zoneName}?
+              Delete seat{' '}
+              <strong>
+                {deleteSeat?.rowLabel}
+                {deleteSeat?.seatNumber}
+              </strong>{' '}
+              from {deleteSeat?.zoneName}?
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">
-            <Button variant="outline" className="cursor-pointer" onClick={() => setDeleteSeat(null)}>Cancel</Button>
-            <Button variant="destructive" className="cursor-pointer" onClick={handleDeleteSeat}>Delete</Button>
+            <Button
+              variant="outline"
+              className="cursor-pointer"
+              onClick={() => setDeleteSeat(null)}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" className="cursor-pointer" onClick={handleDeleteSeat}>
+              Delete
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -647,13 +880,21 @@ export default function AdminEventDetailPage({ params }: PageProps) {
           <DialogHeader>
             <DialogTitle>Clear All Seats</DialogTitle>
             <DialogDescription>
-              Delete <strong>all seats</strong> in <strong>{deleteZoneSeats?.name}</strong>?
-              This cannot be undone.
+              Delete <strong>all seats</strong> in <strong>{deleteZoneSeats?.name}</strong>? This
+              cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-3 justify-end mt-4">
-            <Button variant="outline" className="cursor-pointer" onClick={() => setDeleteZoneSeats(null)}>Cancel</Button>
-            <Button variant="destructive" className="cursor-pointer" onClick={handleClearZoneSeats}>Clear All</Button>
+            <Button
+              variant="outline"
+              className="cursor-pointer"
+              onClick={() => setDeleteZoneSeats(null)}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" className="cursor-pointer" onClick={handleClearZoneSeats}>
+              Clear All
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

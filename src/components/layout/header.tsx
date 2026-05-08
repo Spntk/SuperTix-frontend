@@ -58,7 +58,7 @@ export function Header() {
 
         {/* Desktop Navigation */}
         <nav className="hidden items-center gap-8 md:flex">
-          {navLinks.map(link => (
+          {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -78,17 +78,12 @@ export function Header() {
           <div className={cn('hidden items-center md:flex', searchOpen && 'flex')}>
             {searchOpen ? (
               <div className="flex items-center gap-2">
-                <Input
-                  type="search"
-                  placeholder="Search events..."
-                  className="w-64"
-                  autoFocus
-                />
+                <Input type="search" placeholder="Search events..." className="w-64" autoFocus />
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setSearchOpen(false)}
-                  className='cursor-pointer'
+                  className="cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </Button>
@@ -98,7 +93,7 @@ export function Header() {
                 variant="ghost"
                 size="icon"
                 onClick={() => setSearchOpen(true)}
-                className='cursor-pointer'
+                className="cursor-pointer"
               >
                 <Search className="h-5 w-5" />
               </Button>
@@ -121,7 +116,9 @@ export function Header() {
           {!mounted ? (
             <div className="hidden gap-2 sm:flex">
               <Link href="/login">
-                <Button variant="ghost" size="sm">Login</Button>
+                <Button variant="ghost" size="sm">
+                  Login
+                </Button>
               </Link>
               <Link href="/register">
                 <Button size="sm">Sign Up</Button>
@@ -181,12 +178,14 @@ export function Header() {
           ) : (
             <div className="hidden gap-2 sm:flex">
               <Link href="/login">
-                <Button variant="ghost" size="sm" className='cursor-pointer'>
+                <Button variant="ghost" size="sm" className="cursor-pointer">
                   Login
                 </Button>
               </Link>
               <Link href="/register">
-                <Button size="sm" className='cursor-pointer'>Sign Up</Button>
+                <Button size="sm" className="cursor-pointer">
+                  Sign Up
+                </Button>
               </Link>
             </div>
           )}
@@ -209,14 +208,10 @@ export function Header() {
           <div className="space-y-1 px-4 py-3">
             {/* Mobile Search */}
             <div className="pb-3">
-              <Input
-                type="search"
-                placeholder="Search events..."
-                className="w-full"
-              />
+              <Input type="search" placeholder="Search events..." className="w-full" />
             </div>
-            
-            {navLinks.map(link => (
+
+            {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
@@ -231,7 +226,7 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
-            
+
             {mounted && !isAuthenticated && (
               <div className="flex gap-2 pt-3">
                 <Link href="/login" className="flex-1" onClick={() => setMobileMenuOpen(false)}>

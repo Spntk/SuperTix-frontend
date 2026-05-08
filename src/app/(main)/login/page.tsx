@@ -23,19 +23,19 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    
+
     if (!email || !password) {
       setError('Please fill in all fields')
       return
     }
-    
+
     const success = await login(email, password, keepSignedIn)
-    
+
     if (success) {
-      toast.success("Login Successful")
+      toast.success('Login Successful')
       router.push('/')
     } else {
-      toast.error("Email or Password is invalid");
+      toast.error('Email or Password is invalid')
     }
   }
 
@@ -53,9 +53,7 @@ export default function LoginPage() {
             </span>
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Welcome back</h1>
-          <p className="mt-2 text-muted-foreground">
-            Sign in to access your tickets and orders
-          </p>
+          <p className="mt-2 text-muted-foreground">Sign in to access your tickets and orders</p>
         </div>
 
         {/* Form */}
@@ -66,7 +64,7 @@ export default function LoginPage() {
                 {error}
               </div>
             )}
-            
+
             <div>
               <Label htmlFor="email">Email</Label>
               <Input
@@ -78,7 +76,7 @@ export default function LoginPage() {
                 className="mt-1"
               />
             </div>
-            
+
             <div>
               <div className="flex items-center justify-between">
                 <Label htmlFor="password">Password</Label>
@@ -110,9 +108,12 @@ export default function LoginPage() {
                 id="keepSignedIn"
                 checked={keepSignedIn}
                 onCheckedChange={(checked) => setKeepSignedIn(checked as boolean)}
-                className='cursor-pointer'
+                className="cursor-pointer"
               />
-              <label htmlFor="keepSignedIn" className="text-sm text-muted-foreground cursor-pointer">
+              <label
+                htmlFor="keepSignedIn"
+                className="text-sm text-muted-foreground cursor-pointer"
+              >
                 Keep me signed in
               </label>
             </div>

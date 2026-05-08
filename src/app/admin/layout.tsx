@@ -55,7 +55,7 @@ function AdminSidebar({ onLinkClick }: { onLinkClick?: () => void }) {
       {/* Navigation */}
       <ScrollArea className="flex-1 px-3 py-4">
         <nav className="space-y-1">
-          {sidebarLinks.map(link => {
+          {sidebarLinks.map((link) => {
             const isActive = pathname === link.href
             return (
               <Link
@@ -101,11 +101,7 @@ function AdminSidebar({ onLinkClick }: { onLinkClick?: () => void }) {
   )
 }
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, isLoading } = useAuth()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -164,9 +160,7 @@ export default function AdminLayout({
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto">
-          {children}
-        </main>
+        <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
     </div>
   )

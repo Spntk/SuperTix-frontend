@@ -10,10 +10,10 @@ export default function AdminDashboard() {
   const totalEvents = events.length
   const totalOrders = orders.length
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0)
-  
+
   const recentOrders = orders.slice(0, 5)
   const upcomingEvents = events
-    .filter(e => e.status === 'upcoming')
+    .filter((e) => e.status === 'upcoming')
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
     .slice(0, 5)
 
@@ -71,11 +71,13 @@ export default function AdminDashboard() {
 
       {/* Stats Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map(stat => (
+        {stats.map((stat) => (
           <Card key={stat.title}>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.bgColor}`}>
+                <div
+                  className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.bgColor}`}
+                >
                   <stat.icon className={`h-6 w-6 ${stat.color}`} />
                 </div>
                 <span className="flex items-center text-sm text-green-600">
@@ -105,9 +107,9 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {recentOrders.map(order => {
-                const event = events.find(e => e.id === order.eventId)
-                const user = users.find(u => u.id === order.userId)
+              {recentOrders.map((order) => {
+                const event = events.find((e) => e.id === order.eventId)
+                const user = users.find((u) => u.id === order.userId)
                 return (
                   <div
                     key={order.id}
@@ -121,9 +123,7 @@ export default function AdminDashboard() {
                     </div>
                     <div className="text-right">
                       <p className="font-semibold">${order.totalAmount}</p>
-                      <Badge className={statusColors[order.status]}>
-                        {order.status}
-                      </Badge>
+                      <Badge className={statusColors[order.status]}>{order.status}</Badge>
                     </div>
                   </div>
                 )
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {upcomingEvents.map(event => (
+              {upcomingEvents.map((event) => (
                 <div
                   key={event.id}
                   className="flex items-center justify-between rounded-lg border border-border p-3"
@@ -156,14 +156,15 @@ export default function AdminDashboard() {
                         month: 'short',
                         day: 'numeric',
                         year: 'numeric',
-                      })} at {event.time}
+                      })}{' '}
+                      at {event.time}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold">${event.minPrice} - ${event.maxPrice}</p>
-                    <Badge className={statusColors[event.status]}>
-                      {event.status}
-                    </Badge>
+                    <p className="font-semibold">
+                      ${event.minPrice} - ${event.maxPrice}
+                    </p>
+                    <Badge className={statusColors[event.status]}>{event.status}</Badge>
                   </div>
                 </div>
               ))}

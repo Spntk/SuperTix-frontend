@@ -46,9 +46,10 @@ export function Footer() {
               </span>
             </Link>
             <p className="mt-4 max-w-xs text-sm text-background/70">
-              Your gateway to unforgettable live experiences. Book tickets to the best concerts, festivals, and events worldwide.
+              Your gateway to unforgettable live experiences. Book tickets to the best concerts,
+              festivals, and events worldwide.
             </p>
-            
+
             {/* Newsletter */}
             <div className="mt-6">
               <h4 className="text-sm font-semibold">Subscribe to our newsletter</h4>
@@ -70,7 +71,7 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider">Company</h4>
             <ul className="mt-4 space-y-3">
-              {footerLinks.company.map(link => (
+              {footerLinks.company.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -87,7 +88,7 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider">Support</h4>
             <ul className="mt-4 space-y-3">
-              {footerLinks.support.map(link => (
+              {footerLinks.support.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -104,7 +105,7 @@ export function Footer() {
           <div>
             <h4 className="text-sm font-semibold uppercase tracking-wider">Legal</h4>
             <ul className="mt-4 space-y-3">
-              {footerLinks.legal.map(link => (
+              {footerLinks.legal.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -123,10 +124,10 @@ export function Footer() {
           <p className="text-sm text-background/70">
             &copy; {new Date().getFullYear()} SuperTix. All rights reserved.
           </p>
-          
+
           {/* Social Links */}
           <div className="flex items-center gap-4">
-            {socialLinks.map(social => (
+            {socialLinks.map((social) => (
               <a
                 key={social.label}
                 href={social.href}

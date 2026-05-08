@@ -48,74 +48,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { user: null, isAuthenticated: false, isLoading: false }
   })
 
-  const login = useCallback(async (
-    email: string,
-    password: string,
-    keepSignedIn = false
-  ): Promise<boolean> => {
-    setAuthState(prev => ({ ...prev, isLoading: true }))
-    try {
-      const res = await api.post('/auth/signin', { email, password, keepSignedIn })
-      const token = res.data.token
-      
-      Cookies.set('token', token, { expires: keepSignedIn ? 30 : 1 })
+  const login = useCallback(
+    async (email: string, password: string, keepSignedIn = false): Promise<boolean> => {
+      setAuthState((prev) => ({ ...prev, isLoading: true }))
+      try {
+        const res = await api.post('/auth/signin', { email, password, keepSignedIn })
+        const token = res.data.token
 
-      const decoded = jwtDecode<JwtPayload>(token)
-      setAuthState({
-        user: {
-          id: String(decoded.id),
-          email: decoded.sub,
-          name: decoded.name,
-          role: decoded.role.toLowerCase() as 'user' | 'admin',
-          createdAt: new Date(),
-        },
-        isAuthenticated: true,
-        isLoading: false,
-      })
-      return true
-    } catch {
-      setAuthState(prev => ({ ...prev, isLoading: false }))
-      return false
-    }
-  }, [])
+        Cookies.set('token', token, { expires: keepSignedIn ? 30 : 1 })
+
+        const decoded = jwtDecode<JwtPayload>(token)
+        setAuthState({
+          user: {
+            id: String(decoded.id),
+            email: decoded.sub,
+            name: decoded.name,
+            role: decoded.role.toLowerCase() as 'user' | 'admin',
+            createdAt: new Date(),
+          },
+          isAuthenticated: true,
+          isLoading: false,
+        })
+        return true
+      } catch {
+        setAuthState((prev) => ({ ...prev, isLoading: false }))
+        return false
+      }
+    },
+    []
+  )
 
   const logout = useCallback(() => {
     Cookies.remove('token')
     setAuthState({ user: null, isAuthenticated: false, isLoading: false })
   }, [])
 
-  const register = useCallback(async (
-    email: string,
-    password: string,
-    name: string
-  ): Promise<boolean> => {
-    setAuthState(prev => ({ ...prev, isLoading: true }))
-    try {
-      const res = await api.post('/auth/signup', { email, password, name })
-      const token = res.data.token
-      Cookies.set('token', token, { expires: 1 })
+  const register = useCallback(
+    async (email: string, password: string, name: string): Promise<boolean> => {
+      setAuthState((prev) => ({ ...prev, isLoading: true }))
+      try {
+        const res = await api.post('/auth/signup', { email, password, name })
+        const token = res.data.token
+        Cookies.set('token', token, { expires: 1 })
 
-      const decoded = jwtDecode<JwtPayload>(token)
-      setAuthState({
-        user: {
-          id: String(decoded.id),
-          email: decoded.sub,
-          name: decoded.name,
-          role: decoded.role.toLowerCase() as 'user' | 'admin',
-          createdAt: new Date(),
-        },
-        isAuthenticated: true,
-        isLoading: false,
-      })
-      return true
-    } catch {
-      setAuthState(prev => ({ ...prev, isLoading: false }))
-      return false
-    }
-  }, [])
+        const decoded = jwtDecode<JwtPayload>(token)
+        setAuthState({
+          user: {
+            id: String(decoded.id),
+            email: decoded.sub,
+            name: decoded.name,
+            role: decoded.role.toLowerCase() as 'user' | 'admin',
+            createdAt: new Date(),
+          },
+          isAuthenticated: true,
+          isLoading: false,
+        })
+        return true
+      } catch {
+        setAuthState((prev) => ({ ...prev, isLoading: false }))
+        return false
+      }
+    },
+    []
+  )
 
   const updateUser = useCallback((data: Partial<User>) => {
-    setAuthState(prev => ({
+    setAuthState((prev) => ({
       ...prev,
       user: prev.user ? { ...prev.user, ...data } : null,
     }))

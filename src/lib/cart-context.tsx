@@ -23,9 +23,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const total = items.reduce((sum, item) => sum + item.price, 0)
 
   const addItem = useCallback((eventId: string, seat: Seat, zone: SeatZone) => {
-    setItems(prev => {
+    setItems((prev) => {
       // Don't add if already in cart
-      if (prev.some(item => item.seat.id === seat.id)) {
+      if (prev.some((item) => item.seat.id === seat.id)) {
         return prev
       }
       return [...prev, { eventId, seat, zone, price: zone.price }]
@@ -34,7 +34,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const removeItem = useCallback((seatId: string) => {
-    setItems(prev => prev.filter(item => item.seat.id !== seatId))
+    setItems((prev) => prev.filter((item) => item.seat.id !== seatId))
   }, [])
 
   const clearCart = useCallback(() => {
@@ -42,12 +42,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setEventId(null)
   }, [])
 
-  const isInCart = useCallback((seatId: string) => {
-    return items.some(item => item.seat.id === seatId)
-  }, [items])
+  const isInCart = useCallback(
+    (seatId: string) => {
+      return items.some((item) => item.seat.id === seatId)
+    },
+    [items]
+  )
 
   return (
-    <CartContext.Provider value={{ items, total, eventId, addItem, removeItem, clearCart, isInCart, setEventId }}>
+    <CartContext.Provider
+      value={{ items, total, eventId, addItem, removeItem, clearCart, isInCart, setEventId }}
+    >
       {children}
     </CartContext.Provider>
   )
