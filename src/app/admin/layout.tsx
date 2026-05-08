@@ -47,7 +47,7 @@ function AdminSidebar({ onLinkClick }: { onLinkClick?: () => void }) {
             <Ticket className="h-4 w-4 text-sidebar-primary-foreground" />
           </div>
           <span className="text-lg font-bold">
-            Concert<span className="text-sidebar-primary">Tix</span>
+            Super<span className="text-sidebar-primary">Tix</span>
           </span>
         </Link>
       </div>

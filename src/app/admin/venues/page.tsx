@@ -262,6 +262,8 @@ export default function AdminVenuesPage() {
               ) : (
                 <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5" />
               )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+
               <div className="absolute inset-0 p-6 flex flex-col justify-between">
                 <div className="flex justify-end">
                   <DropdownMenu>

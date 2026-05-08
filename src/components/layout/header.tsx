@@ -52,7 +52,7 @@ export function Header() {
             <Ticket className="h-5 w-5 text-primary-foreground" />
           </div>
           <span className="text-xl font-bold tracking-tight">
-            Concert<span className="text-primary">Tix</span>
+            Super<span className="text-primary">Tix</span>
           </span>
         </Link>
 

@@ -89,11 +89,11 @@ export default function RegisterPage() {
               <Ticket className="h-6 w-6 text-primary-foreground" />
             </div>
             <span className="text-2xl font-bold tracking-tight">
-              Concert<span className="text-primary">Tix</span>
+              Super<span className="text-primary">Tix</span>
             </span>
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Create your account</h1>
-          <p className="mt-2 text-muted-foreground">Join ConcertTix and start booking tickets</p>
+          <p className="mt-2 text-muted-foreground">Join SuperTix and start booking tickets</p>
         </div>
 
         {/* Form */}

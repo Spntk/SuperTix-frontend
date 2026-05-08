@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 'use client'
 
 import { useState, useEffect, use, useCallback } from 'react'
@@ -14,6 +15,7 @@ import {
   Save,
   Trash,
   Armchair,
+  Upload,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -42,6 +44,8 @@ interface EventDetail {
   venueId: number
   title: string
   description: string
+  imageUrl: string
+  imageFileId: string
   venueName: string
   startDate: string
   saleStartDate: string
@@ -114,12 +118,16 @@ export default function AdminEventDetailPage({ params }: PageProps) {
   const [seats, setSeats] = useState<SeatData[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('info')
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [previewImage, setPreviewImage] = useState<string | null>(null)
 
   // Info form
   const [infoForm, setInfoForm] = useState({
     venueId: 0,
     title: '',
     description: '',
+    imageUrl: '',
+    imageFileId: '',
     startDate: '',
     saleStartDate: '',
     endDate: '',
@@ -153,13 +161,28 @@ export default function AdminEventDetailPage({ params }: PageProps) {
         venueId: res.data.venueId,
         title: res.data.title,
         description: res.data.description || '',
+        imageUrl: res.data.imageUrl || '',
+        imageFileId: res.data.imageFileId || '',
         startDate: res.data.startDate,
         saleStartDate: res.data.saleStartDate,
         endDate: res.data.endDate,
         status: res.data.status,
       })
-    } catch (err) {
-      showAxiosError(err, 'Failed to load event')
+      setPreviewImage(res.data.imageUrl || null)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }, [eventId])
 
@@ -167,8 +190,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     try {
       const res = await api.get('/venue')
       setVenues(res.data)
-    } catch {
-      toast.error('Failed to load venues')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -176,8 +211,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     try {
       const res = await api.get(`/zone/event/${eventId}`)
       setZones(res.data)
-    } catch {
-      toast.error('Failed to load zones')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }, [eventId])
 
@@ -185,8 +232,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     try {
       const res = await api.get(`/seat/event/${eventId}`)
       setSeats(res.data)
-    } catch {
-      toast.error('Failed to load seats')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }, [eventId])
 
@@ -199,12 +258,43 @@ export default function AdminEventDetailPage({ params }: PageProps) {
   // Info handlers
   const handleSaveInfo = async () => {
     try {
-      await api.put(`/event/update/${eventId}`, infoForm)
+      let imageUrl = infoForm.imageUrl
+      let imageFileId = infoForm.imageFileId
+      if (selectedFile) {
+        const formData = new FormData()
+        formData.append('file', selectedFile)
+        const res = await api.post('/upload/event', formData)
+        imageUrl = res.data.url
+        imageFileId = res.data.fileId
+      }
+      await api.put(`/event/update/${eventId}`, { ...infoForm, imageUrl, imageFileId })
       toast.success('Event updated')
+      setSelectedFile(null)
       fetchEvent()
-    } catch (err) {
-      showAxiosError(err, 'Failed to update event')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
+  }
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setSelectedFile(file)
+    const reader = new FileReader()
+    reader.onloadend = () => setPreviewImage(reader.result as string)
+    reader.readAsDataURL(file)
   }
 
   // Zone handlers
@@ -236,8 +326,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       setZoneModal(null)
       fetchZones()
       fetchSeats()
-    } catch (err) {
-      showAxiosError(err)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }
   const handleDeleteZone = async () => {
@@ -248,8 +350,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       setDeleteZone(null)
       fetchZones()
       fetchSeats()
-    } catch (err) {
-      showAxiosError(err)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -264,8 +378,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('Seats created')
       setSeatModal(null)
       fetchSeats()
-    } catch (err) {
-      showAxiosError(err)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }
   const handleDeleteSeat = async () => {
@@ -275,8 +401,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('Seat deleted')
       setDeleteSeat(null)
       fetchSeats()
-    } catch (err) {
-      showAxiosError(err)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }
   const handleClearZoneSeats = async () => {
@@ -286,8 +424,20 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       toast.success('All seats cleared')
       setDeleteZoneSeats(null)
       fetchSeats()
-    } catch (err) {
-      showAxiosError(err)
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -393,6 +543,45 @@ export default function AdminEventDetailPage({ params }: PageProps) {
                   value={infoForm.description}
                   onChange={(e) => setInfoForm((p) => ({ ...p, description: e.target.value }))}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Event Image</Label>
+                {previewImage ? (
+                  <>
+                    <div className="aspect-video rounded-lg overflow-hidden">
+                      <img src={previewImage} alt="Event" className="w-full h-full object-cover" />
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full cursor-pointer"
+                      onClick={() => {
+                        setPreviewImage(null)
+                        setSelectedFile(null)
+                        setInfoForm((p) => ({ ...p, imageUrl: '', imageFileId: '' }))
+                      }}
+                    >
+                      Remove Image
+                    </Button>
+                  </>
+                ) : (
+                  <div className="border-2 border-dashed rounded-lg p-6 text-center hover:border-primary transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="hidden"
+                      id="event-detail-image"
+                    />
+                    <label htmlFor="event-detail-image" className="cursor-pointer block">
+                      <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        Click to upload or drag and drop
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 5MB</p>
+                    </label>
+                  </div>
+                )}
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>

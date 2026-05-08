@@ -49,7 +49,7 @@ export default function LoginPage() {
               <Ticket className="h-6 w-6 text-primary-foreground" />
             </div>
             <span className="text-2xl font-bold tracking-tight">
-              Concert<span className="text-primary">Tix</span>
+              Super<span className="text-primary">Tix</span>
             </span>
           </Link>
           <h1 className="mt-6 text-2xl font-bold">Welcome back</h1>

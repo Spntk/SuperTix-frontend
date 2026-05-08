@@ -3,18 +3,23 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Search, MoreHorizontal, Plus, Edit, Calendar, XCircle, Settings } from 'lucide-react'
+import {
+  Search,
+  MoreHorizontal,
+  Plus,
+  Edit,
+  Calendar,
+  XCircle,
+  Settings,
+  MapPin,
+  Clock,
+  Upload,
+  Loader2,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,12 +44,15 @@ import {
 import { Label } from '@/components/ui/label'
 import api from '@/lib/axios'
 import toast from 'react-hot-toast'
+import axios from 'axios'
 
 interface EventData {
   id: number
   venueId: number
   title: string
   description: string
+  imageUrl: string
+  imageFileId: string
   venueName: string
   startDate: string
   saleStartDate: string
@@ -58,30 +66,64 @@ interface VenueData {
   status: string
 }
 
+const statusColors: Record<string, string> = {
+  UPCOMING: 'bg-blue-100 text-blue-800',
+  ON_SALE: 'bg-green-100 text-green-800',
+  SOLD_OUT: 'bg-red-100 text-red-800',
+  CANCELLED: 'bg-gray-100 text-gray-800',
+  COMPLETED: 'bg-purple-100 text-purple-800',
+}
+
+const statusGradients: Record<string, string> = {
+  UPCOMING: 'from-blue-400/60 to-blue-600/60',
+  ON_SALE: 'from-green-400/60 to-green-600/60',
+  SOLD_OUT: 'from-red-400/60 to-red-600/60',
+  CANCELLED: 'from-gray-400/60 to-gray-600/60',
+  COMPLETED: 'from-purple-400/60 to-purple-600/60',
+}
+
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventData[]>([])
   const [venues, setVenues] = useState<VenueData[]>([])
   const [search, setSearch] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('all')
-  const [modalType, setModalType] = useState<'create' | 'edit' | 'view' | null>(null)
+  const [modalType, setModalType] = useState<'create' | 'edit' | null>(null)
   const [selectedEvent, setSelectedEvent] = useState<EventData | null>(null)
   const [cancelTarget, setCancelTarget] = useState<EventData | null>(null)
   const [form, setForm] = useState({
     venueId: 0,
     title: '',
     description: '',
+    imageUrl: '',
+    imageFileId: '',
     startDate: '',
     saleStartDate: '',
     endDate: '',
     status: 'UPCOMING',
   })
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [previewImage, setPreviewImage] = useState<string | null>(null)
+
   const fetchEvents = async () => {
     try {
       const res = await api.get('/event')
       setEvents(res.data)
-    } catch {
-      toast.error('Failed to load events')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -89,8 +131,20 @@ export default function AdminEventsPage() {
     try {
       const res = await api.get('/venue')
       setVenues(res.data)
-    } catch {
-      toast.error('Failed to load venues')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -101,24 +155,66 @@ export default function AdminEventsPage() {
 
   const handleCreate = async () => {
     try {
-      await api.post('/event/create', form)
+      let imageUrl = form.imageUrl
+      let imageFileId = form.imageFileId
+      if (selectedFile) {
+        const formData = new FormData()
+        formData.append('file', selectedFile)
+        const res = await api.post('/upload/event', formData)
+        imageUrl = res.data.url
+        imageFileId = res.data.fileId
+      }
+      await api.post('/event/create', { ...form, imageUrl, imageFileId })
       toast.success('Create event successful')
       fetchEvents()
       setModalType(null)
-    } catch {
-      toast.error('An unexpected error occurred')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
   const handleUpdate = async () => {
     if (!selectedEvent) return
     try {
-      await api.put(`/event/update/${selectedEvent.id}`, form)
+      let imageUrl = form.imageUrl
+      let imageFileId = form.imageFileId
+      if (selectedFile) {
+        const formData = new FormData()
+        formData.append('file', selectedFile)
+        const res = await api.post('/upload/event', formData)
+        imageUrl = res.data.url
+        imageFileId = res.data.fileId
+      }
+      await api.put(`/event/update/${selectedEvent.id}`, { ...form, imageUrl, imageFileId })
       toast.success('Update event successful')
       fetchEvents()
       setModalType(null)
-    } catch {
-      toast.error('An unexpected error occurred')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -129,8 +225,20 @@ export default function AdminEventsPage() {
       toast.success('Event cancelled')
       fetchEvents()
       setCancelTarget(null)
-    } catch {
-      toast.error('An unexpected error occurred')
+    } catch (error: unknown) {
+      if (axios.isAxiosError(error)) {
+        if (error.response) {
+          toast.error(error.response.data?.message || 'Something went wrong')
+        } else if (error.request) {
+          toast.error('Cannot connect to server')
+        } else {
+          toast.error('Something went wrong')
+        }
+      } else {
+        toast.error('An unexpected error occurred')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -139,12 +247,16 @@ export default function AdminEventsPage() {
       venueId: 0,
       title: '',
       description: '',
+      imageUrl: '',
+      imageFileId: '',
       startDate: '',
       saleStartDate: '',
       endDate: '',
       status: 'UPCOMING',
     })
     setSelectedEvent(null)
+    setSelectedFile(null)
+    setPreviewImage(null)
     setModalType('create')
   }
 
@@ -153,21 +265,26 @@ export default function AdminEventsPage() {
       venueId: event.venueId,
       title: event.title,
       description: event.description || '',
+      imageUrl: event.imageUrl,
+      imageFileId: event.imageFileId,
       startDate: event.startDate,
       saleStartDate: event.saleStartDate,
       endDate: event.endDate,
       status: event.status,
     })
     setSelectedEvent(event)
+    setSelectedFile(null)
+    setPreviewImage(event.imageUrl || null)
     setModalType('edit')
   }
 
-  const statusColors: Record<string, string> = {
-    UPCOMING: 'bg-blue-100 text-blue-800',
-    ON_SALE: 'bg-green-100 text-green-800',
-    SOLD_OUT: 'bg-red-100 text-red-800',
-    CANCELLED: 'bg-gray-100 text-gray-800',
-    COMPLETED: 'bg-purple-100 text-purple-800',
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setSelectedFile(file)
+    const reader = new FileReader()
+    reader.onloadend = () => setPreviewImage(reader.result as string)
+    reader.readAsDataURL(file)
   }
 
   const filteredEvents = events.filter((event) => {
@@ -227,43 +344,34 @@ export default function AdminEventsPage() {
         </Select>
       </div>
 
-      {/* Table */}
-      <div className="rounded-xl border border-border bg-background">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Event</TableHead>
-              <TableHead>Venue</TableHead>
-              <TableHead>Start Date</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredEvents.map((event) => (
-              <TableRow key={event.id}>
-                <TableCell>
-                  <p className="font-medium">{event.title}</p>
-                </TableCell>
-                <TableCell>{event.venueName}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1.5 text-sm">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    {new Date(event.startDate).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </div>
-                </TableCell>
-                <TableCell>
+      {/* Events Grid */}
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {filteredEvents.map((event) => (
+          <Card key={event.id} className="overflow-hidden py-0 gap-0">
+            <div className="relative aspect-video">
+              {event.imageUrl ? (
+                <img
+                  src={event.imageUrl}
+                  alt={event.title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              ) : (
+                <div
+                  className={`absolute inset-0 bg-gradient-to-br ${statusGradients[event.status] ?? 'from-primary/20 to-primary/5'}`}
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+              <div className="absolute inset-0 p-4 flex flex-col justify-between">
+                <div className="flex justify-between items-start">
                   <Badge className={statusColors[event.status]}>{event.status}</Badge>
-                </TableCell>
-                <TableCell className="text-right">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="cursor-pointer">
-                        <MoreHorizontal className="h-4 w-4" />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 cursor-pointer bg-black/20 hover:bg-black/40"
+                      >
+                        <MoreHorizontal className="h-4 w-4 text-white" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -291,21 +399,75 @@ export default function AdminEventsPage() {
                       )}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white drop-shadow line-clamp-1">
+                    {event.title}
+                  </h3>
+                  <p className="text-sm text-white/80 drop-shadow line-clamp-1">
+                    {event.description}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <CardContent className="p-4 space-y-2">
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <MapPin className="h-4 w-4 shrink-0" />
+                <span className="truncate">{event.venueName}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Calendar className="h-4 w-4 shrink-0" />
+                <span>
+                  {new Date(event.startDate).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                <Clock className="h-4 w-4 shrink-0" />
+                <span>
+                  Sale starts:{' '}
+                  {new Date(event.saleStartDate).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
+      {isLoading ? (
+        <div className="rounded-xl border border-dashed border-border py-16 text-center">
+          <Loader2 className="mx-auto h-8 w-8 text-muted-foreground animate-spin" />
+          <span>Loading events...</span>
+        </div>
+      ) : (
+        filteredEvents.length === 0 && (
+          <div className="rounded-xl border border-dashed border-border py-16 text-center">
+            <Calendar className="mx-auto h-12 w-12 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold">No events found</h3>
+          </div>
+        )
+      )}
+
       <div className="mt-4 text-sm text-muted-foreground">
-        <p>
-          Showing {filteredEvents.length} of {events.length} events
-        </p>
+        Showing {filteredEvents.length} of {events.length} events
       </div>
 
       {/* Create / Edit Modal */}
-      <Dialog open={!!modalType} onOpenChange={() => setModalType(null)}>
+      <Dialog
+        open={!!modalType}
+        onOpenChange={() => {
+          setModalType(null)
+          setPreviewImage(null)
+          setSelectedFile(null)
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{modalType === 'create' ? 'Add Event' : 'Edit Event'}</DialogTitle>
@@ -347,6 +509,49 @@ export default function AdminEventsPage() {
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Upload Image</Label>
+              {previewImage ? (
+                <>
+                  <div className="aspect-video rounded-lg overflow-hidden">
+                    <img
+                      src={previewImage}
+                      alt="Event preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full cursor-pointer"
+                    onClick={() => {
+                      setPreviewImage(null)
+                      setSelectedFile(null)
+                    }}
+                  >
+                    Remove Image
+                  </Button>
+                </>
+              ) : (
+                <div className="border-2 border-dashed rounded-lg p-6 text-center hover:border-primary transition-colors">
+                  <input
+                    key={modalType}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    id="event-image-upload"
+                  />
+                  <label htmlFor="event-image-upload" className="cursor-pointer block">
+                    <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Click to upload or drag and drop
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 5MB</p>
+                  </label>
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div>
