@@ -50,6 +50,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import toast from 'react-hot-toast'
 import axios from 'axios'
+import { useAuth } from '@/lib/auth-context'
 
 interface UserData {
   id: number
@@ -63,6 +64,7 @@ interface UserData {
 }
 
 export default function AdminUsersPage() {
+  const { user, refreshToken } = useAuth()
   const [users, setUsers] = useState<UserData[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -118,6 +120,10 @@ export default function AdminUsersPage() {
   ) => {
     try {
       await api.put(`/admin/users/${id}`, data)
+
+      if (String(id) === user?.id) {
+        await refreshToken()
+      }
       fetchUsers()
       toast.success('Updated user successful')
     } catch (error: unknown) {

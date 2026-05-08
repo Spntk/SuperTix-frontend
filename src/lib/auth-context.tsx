@@ -18,6 +18,7 @@ interface AuthContextType extends AuthState {
   logout: () => void
   register: (email: string, password: string, name: string) => Promise<boolean>
   updateUser: (data: Partial<User>) => void
+  refreshToken: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -119,8 +120,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const refreshToken = useCallback(async () => {
+    try {
+      const res = await api.post('/auth/refresh-token')
+      const newToken = res.data.token
+
+      const currentToken = Cookies.get('token')
+      const isKeepSignedIn = currentToken
+        ? jwtDecode<JwtPayload & { exp: number; iat: number }>(currentToken).exp -
+            jwtDecode<JwtPayload & { exp: number; iat: number }>(currentToken).iat >
+          60 * 60 * 24 * 2
+        : false
+
+      Cookies.set('token', newToken, { expires: isKeepSignedIn ? 30 : 1 })
+
+      const decoded = jwtDecode<JwtPayload>(newToken)
+      setAuthState((prev) => ({
+        ...prev,
+        user: {
+          id: String(decoded.id),
+          email: decoded.sub,
+          name: decoded.name,
+          role: decoded.role.toLowerCase() as 'user' | 'admin',
+          createdAt: prev.user?.createdAt ?? new Date(),
+        },
+      }))
+    } catch {}
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ ...authState, login, logout, register, updateUser }}>
+    <AuthContext.Provider
+      value={{ ...authState, login, logout, register, updateUser, refreshToken }}
+    >
       {children}
     </AuthContext.Provider>
   )

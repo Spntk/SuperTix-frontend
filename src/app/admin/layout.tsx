@@ -29,7 +29,6 @@ const sidebarLinks = [
   { href: '/admin/users', icon: Users, label: 'Users' },
   { href: '/admin/events', icon: Calendar, label: 'Events' },
   { href: '/admin/venues', icon: MapPin, label: 'Venues' },
-  { href: '/admin/zones', icon: Grid3X3, label: 'Seat Zones' },
   { href: '/admin/tickets', icon: Ticket, label: 'Tickets' },
   { href: '/admin/orders', icon: ShoppingCart, label: 'Orders' },
 ]
