@@ -45,6 +45,7 @@ import { Label } from '@/components/ui/label'
 import api from '@/lib/axios'
 import toast from 'react-hot-toast'
 import axios from 'axios'
+import { Textarea } from '@/components/ui/textarea'
 
 interface EventData {
   id: number
@@ -504,7 +505,7 @@ export default function AdminEventsPage() {
             </div>
             <div>
               <Label>Description</Label>
-              <Input
+              <Textarea
                 className="mt-1"
                 value={form.description}
                 onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}

@@ -158,6 +158,9 @@ export interface ApiEventDetail {
   status: ApiEventStatus
 }
 
+export type ApiStageDirection = 'NORTH' | 'SOUTH' | 'EAST' | 'WEST'
+export type ApiZoneShape = 'RECT' | 'ROUND_RECT' | 'ELLIPSE' | 'POLYGON'
+
 export interface ApiZone {
   id: number
   eventId: number
@@ -166,6 +169,24 @@ export interface ApiZone {
   type: ApiZoneType
   status: ApiZoneStatus
   capacity: number
+  // Layout metadata (may be null on legacy zones)
+  layoutX?: number | null
+  layoutY?: number | null
+  layoutWidth?: number | null
+  layoutHeight?: number | null
+  rowCount?: number | null
+  colCount?: number | null
+  stageDirection?: ApiStageDirection | null
+  displayOrder?: number | null
+  rotationDeg?: number | null
+  zIndex?: number | null
+  shape?: ApiZoneShape | null
+  polygonPoints?: string | null
+  fillColor?: string | null
+  borderColor?: string | null
+  labelOffsetX?: number | null
+  labelOffsetY?: number | null
+  parentZoneId?: number | null
 }
 
 export interface ApiSeat {
@@ -177,6 +198,76 @@ export interface ApiSeat {
   rowLabel: string
   seatNumber: number
   status: ApiSeatStatus
+  rowIndex?: number | null
+  colIndex?: number | null
+  displayOrder?: number | null
+}
+
+// ===== Combined event-layout payload (GET /event/{id}/layout) =====
+
+export interface ApiVenueLayout {
+  id: number
+  name: string
+  layoutWidth: number | null
+  layoutHeight: number | null
+  mapImageUrl: string | null
+  stageX: number | null
+  stageY: number | null
+  stageWidth: number | null
+  stageHeight: number | null
+}
+
+export interface ApiSeatLayout {
+  id: number
+  rowLabel: string
+  seatNumber: number
+  rowIndex: number
+  colIndex: number
+  displayOrder: number
+  status: ApiSeatStatus
+}
+
+export interface ApiZoneLayout {
+  id: number
+  name: string
+  type: ApiZoneType
+  status: ApiZoneStatus
+  price: number
+  capacity: number
+  // All layout fields are nullable — frontend renders an explicit
+  // "Layout not yet configured" state when the admin hasn't placed the zone.
+  layoutX: number | null
+  layoutY: number | null
+  layoutWidth: number | null
+  layoutHeight: number | null
+  rowCount: number | null
+  colCount: number | null
+  stageDirection: ApiStageDirection | null
+  displayOrder: number | null
+  rotationDeg: number | null
+  zIndex: number | null
+  shape: ApiZoneShape | null
+  polygonPoints: string | null
+  fillColor: string | null
+  borderColor: string | null
+  labelOffsetX: number | null
+  labelOffsetY: number | null
+  parentZoneId: number | null
+  /** Resolved adjacency chain — every zone id from this one toward the stage. */
+  zonesInFrontIds: number[]
+  seats: ApiSeatLayout[]
+}
+
+export interface ApiEventLayout {
+  event: {
+    id: number
+    title: string
+    venueName: string
+    startDate: string
+    status: ApiEventStatus
+  }
+  venue: ApiVenueLayout
+  zones: ApiZoneLayout[]
 }
 
 export interface ApiCartItem {

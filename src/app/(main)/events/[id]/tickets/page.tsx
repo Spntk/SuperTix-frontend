@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client'
 
-import { use, useEffect, useState, useCallback } from 'react'
+import { use, useEffect, useState, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import axios from 'axios'
@@ -12,10 +12,11 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { SeatGrid } from '@/components/seats/seat-grid'
+import { VenueMap } from '@/components/seats/venue-map'
 import { useCart } from '@/lib/cart-context'
 import { useAuth } from '@/lib/auth-context'
 import api from '@/lib/axios'
-import type { ApiEventDetail, ApiZone, ApiSeat } from '@/lib/types'
+import type { ApiEventLayout, ApiSeat, ApiSeatLayout, ApiZoneLayout } from '@/lib/types'
 import { ZONE_TYPE_COLORS } from '@/lib/types'
 
 interface TicketsPageProps {
@@ -29,21 +30,16 @@ export default function TicketsPage({ params }: TicketsPageProps) {
   const { isAuthenticated } = useAuth()
   const { items, addItem, removeItem, isInCart, total, clearCart } = useCart()
 
-  const [event, setEvent] = useState<ApiEventDetail | null>(null)
-  const [zones, setZones] = useState<ApiZone[]>([])
-  const [seats, setSeats] = useState<ApiSeat[]>([])
+  const [layout, setLayout] = useState<ApiEventLayout | null>(null)
+  const [selectedZoneId, setSelectedZoneId] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
 
-  const fetchAll = useCallback(async () => {
+  const fetchLayout = useCallback(async () => {
     try {
-      const [eRes, zRes, sRes] = await Promise.all([
-        api.get(`/event/${eventId}`),
-        api.get(`/zone/event/${eventId}`),
-        api.get(`/seat/event/${eventId}`),
-      ])
-      setEvent(eRes.data)
-      setZones(zRes.data)
-      setSeats(sRes.data)
+      // Single endpoint that returns event + venue layout + zones + seats
+      // (with live status from Redis). See EventLayoutService on the backend.
+      const res = await api.get<ApiEventLayout>(`/event/${eventId}/layout`)
+      setLayout(res.data)
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 404) {
         toast.error('Event not found')
@@ -56,22 +52,52 @@ export default function TicketsPage({ params }: TicketsPageProps) {
   }, [eventId])
 
   useEffect(() => {
-    fetchAll()
-  }, [fetchAll])
+    fetchLayout()
+  }, [fetchLayout])
 
-  // If user changes event from cart, clear when arriving
+  // Switching events should reset the cart so we don't mix seat ids across events.
   useEffect(() => {
     if (items.length > 0 && items[0].eventId !== eventId) {
       clearCart()
     }
   }, [eventId, items, clearCart])
 
-  const handleSeatClick = (seat: ApiSeat) => {
-    if (isInCart(seat.id)) {
-      removeItem(seat.id)
-    } else {
-      addItem(eventId, seat)
+  const selectedZone: ApiZoneLayout | null = useMemo(() => {
+    if (!layout || selectedZoneId == null) return null
+    return layout.zones.find((z) => z.id === selectedZoneId) ?? null
+  }, [layout, selectedZoneId])
+
+  /**
+   * Adjacency / front-back chain comes straight from the API (resolved on the
+   * server by walking the parentZone FK). No client-side geometry math.
+   */
+  const zonesInFront = useMemo<ApiZoneLayout[]>(() => {
+    if (!layout || !selectedZone) return []
+    const byId = new Map(layout.zones.map((z) => [z.id, z]))
+    return selectedZone.zonesInFrontIds
+      .map((id) => byId.get(id))
+      .filter((z): z is ApiZoneLayout => z != null)
+  }, [layout, selectedZone])
+
+  const handleSeatClick = (seat: ApiSeatLayout) => {
+    if (!selectedZone) return
+    // Cart-context still works with the original ApiSeat shape, so we
+    // construct one from the layout seat + its parent zone metadata.
+    const apiSeat: ApiSeat = {
+      id: seat.id,
+      zoneId: selectedZone.id,
+      zoneName: selectedZone.name,
+      zoneType: selectedZone.type,
+      price: selectedZone.price,
+      rowLabel: seat.rowLabel,
+      seatNumber: seat.seatNumber,
+      status: seat.status,
+      rowIndex: seat.rowIndex,
+      colIndex: seat.colIndex,
+      displayOrder: seat.displayOrder,
     }
+    if (isInCart(seat.id)) removeItem(seat.id)
+    else addItem(eventId, apiSeat)
   }
 
   const handleProceed = () => {
@@ -90,7 +116,7 @@ export default function TicketsPage({ params }: TicketsPageProps) {
       </div>
     )
   }
-  if (!event) {
+  if (!layout) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center text-muted-foreground">
         Event not found
@@ -108,29 +134,29 @@ export default function TicketsPage({ params }: TicketsPageProps) {
     return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
   }
 
-  const isOnSale = event.status === 'ON_SALE'
+  const isOnSale = layout.event.status === 'ON_SALE'
 
   return (
     <div className="min-h-screen bg-muted/20">
       <div className="border-b border-border bg-background">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
-            <Link href={`/events/${event.id}`}>
+            <Link href={`/events/${layout.event.id}`}>
               <Button variant="ghost" size="icon">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
             <div>
-              <h1 className="text-lg font-semibold">{event.title}</h1>
+              <h1 className="text-lg font-semibold">{layout.event.title}</h1>
               <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Calendar className="h-4 w-4" /> {formatDate(event.startDate)}
+                  <Calendar className="h-4 w-4" /> {formatDate(layout.event.startDate)}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Clock className="h-4 w-4" /> {formatTime(event.startDate)}
+                  <Clock className="h-4 w-4" /> {formatTime(layout.event.startDate)}
                 </span>
                 <span className="flex items-center gap-1">
-                  <MapPin className="h-4 w-4" /> {event.venueName}
+                  <MapPin className="h-4 w-4" /> {layout.venue.name}
                 </span>
               </div>
             </div>
@@ -141,21 +167,29 @@ export default function TicketsPage({ params }: TicketsPageProps) {
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {!isOnSale && (
           <div className="mb-4 rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
-            This event is currently <strong>{event.status}</strong>. Tickets cannot be purchased
-            right now.
+            This event is currently <strong>{layout.event.status}</strong>. Tickets cannot be
+            purchased right now.
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <div className="rounded-xl border border-border bg-background p-4 sm:p-6">
-              <h2 className="mb-4 text-xl font-semibold">Select Your Seats</h2>
-              <SeatGrid
-                seats={seats}
-                zones={zones}
-                isInCart={isInCart}
-                onSeatClick={handleSeatClick}
-              />
+              {selectedZone ? (
+                <SeatGrid
+                  zone={selectedZone}
+                  zonesInFrontOfStage={zonesInFront}
+                  isInCart={isInCart}
+                  onSeatClick={handleSeatClick}
+                  onBackToMap={() => setSelectedZoneId(null)}
+                />
+              ) : (
+                <VenueMap
+                  layout={layout}
+                  selectedZoneId={selectedZoneId}
+                  onSelectZone={setSelectedZoneId}
+                />
+              )}
             </div>
           </div>
 
@@ -242,7 +276,9 @@ export default function TicketsPage({ params }: TicketsPageProps) {
                   </div>
                   <h3 className="mt-4 font-semibold">No tickets selected</h3>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Click on available seats to add them to your selection
+                    {selectedZone
+                      ? 'Click on available seats to add them to your selection'
+                      : 'Select a zone on the venue map to view its seats'}
                   </p>
                 </div>
               )}

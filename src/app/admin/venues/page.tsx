@@ -52,6 +52,9 @@ interface VenueData {
   imageUrl: string
   imageFileId: string
   createdAt: string
+  layoutWidth?: number | null
+  layoutHeight?: number | null
+  mapImageUrl?: string | null
 }
 
 export default function AdminVenuesPage() {
@@ -67,6 +70,10 @@ export default function AdminVenuesPage() {
     imageUrl: '',
     imageFileId: '',
     address: '',
+    // Layout canvas + optional venue map background — drives the venue map on the booking page
+    layoutWidth: 1000,
+    layoutHeight: 700,
+    mapImageUrl: '',
   })
   const [deleteTarget, setDeleteTarget] = useState<VenueData | null>(null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -163,7 +170,17 @@ export default function AdminVenuesPage() {
   }
 
   const openCreate = () => {
-    setForm({ name: '', capacity: 0, status: 'ACTIVE', imageUrl: '', imageFileId: '', address: '' })
+    setForm({
+      name: '',
+      capacity: 0,
+      status: 'ACTIVE',
+      imageUrl: '',
+      imageFileId: '',
+      address: '',
+      layoutWidth: 1000,
+      layoutHeight: 700,
+      mapImageUrl: '',
+    })
     setSelectedVenue(null)
     setSelectedFile(null)
     setPreviewImage(null)
@@ -178,6 +195,9 @@ export default function AdminVenuesPage() {
       imageUrl: venue.imageUrl,
       imageFileId: venue.imageFileId,
       address: venue.address,
+      layoutWidth: venue.layoutWidth ?? 1000,
+      layoutHeight: venue.layoutHeight ?? 700,
+      mapImageUrl: venue.mapImageUrl ?? '',
     })
     setSelectedVenue(venue)
     setSelectedFile(null)
@@ -348,9 +368,8 @@ export default function AdminVenuesPage() {
             <div>
               <Label>Address</Label>
               <Textarea
-                className="mt-1 resize-none"
+                className="mt-1"
                 placeholder="e.g. 99 Popular Road, Nonthaburi"
-                rows={3}
                 value={form.address}
                 onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))}
               />
@@ -426,6 +445,52 @@ export default function AdminVenuesPage() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            {/* === Venue map layout === */}
+            <div className="rounded-lg border border-dashed p-3 space-y-3">
+              <div>
+                <p className="text-sm font-semibold">Venue Map</p>
+                <p className="text-xs text-muted-foreground">
+                  Logical canvas size used to position zones. Zones use these
+                  coordinates; the booking page scales the canvas to fit.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>Layout Width</Label>
+                  <Input
+                    className="mt-1"
+                    type="number"
+                    min={200}
+                    value={form.layoutWidth}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, layoutWidth: Number(e.target.value) }))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label>Layout Height</Label>
+                  <Input
+                    className="mt-1"
+                    type="number"
+                    min={200}
+                    value={form.layoutHeight}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, layoutHeight: Number(e.target.value) }))
+                    }
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Map Image URL (optional)</Label>
+                <Input
+                  className="mt-1"
+                  placeholder="https://... (floor plan or photo)"
+                  value={form.mapImageUrl}
+                  onChange={(e) => setForm((p) => ({ ...p, mapImageUrl: e.target.value }))}
+                />
+              </div>
             </div>
             <Button
               className="w-full cursor-pointer"

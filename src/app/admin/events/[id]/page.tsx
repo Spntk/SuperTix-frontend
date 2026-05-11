@@ -38,6 +38,11 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog'
 import api from '@/lib/axios'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  ZoneLayoutEditor,
+  type EditorLayoutPatch,
+} from '@/components/seats/zone-layout-editor'
 
 interface EventDetail {
   id: number
@@ -67,6 +72,34 @@ interface ZoneData {
   type: string
   status: string
   capacity: number
+  // Layout — all nullable, populated by Auto-arrange or manual edit
+  layoutX?: number | null
+  layoutY?: number | null
+  layoutWidth?: number | null
+  layoutHeight?: number | null
+  rowCount?: number | null
+  colCount?: number | null
+  stageDirection?: 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | null
+  displayOrder?: number | null
+  rotationDeg?: number | null
+  zIndex?: number | null
+  shape?: 'RECT' | 'ROUND_RECT' | 'ELLIPSE' | 'POLYGON' | null
+  polygonPoints?: string | null
+  fillColor?: string | null
+  borderColor?: string | null
+  labelOffsetX?: number | null
+  labelOffsetY?: number | null
+  parentZoneId?: number | null
+}
+
+interface VenueLayoutData {
+  layoutWidth?: number | null
+  layoutHeight?: number | null
+  mapImageUrl?: string | null
+  stageX?: number | null
+  stageY?: number | null
+  stageWidth?: number | null
+  stageHeight?: number | null
 }
 
 interface SeatData {
@@ -142,9 +175,25 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     type: 'STANDARD',
     capacity: 0,
     status: 'AVAILABLE',
+    // Layout fields — sent through to the backend as-is
+    layoutX: '' as number | '',
+    layoutY: '' as number | '',
+    layoutWidth: '' as number | '',
+    layoutHeight: '' as number | '',
+    rowCount: '' as number | '',
+    colCount: '' as number | '',
+    stageDirection: '' as 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | '',
+    displayOrder: '' as number | '',
+    rotationDeg: '' as number | '',
+    zIndex: '' as number | '',
+    shape: '' as 'RECT' | 'ROUND_RECT' | 'ELLIPSE' | 'POLYGON' | '',
+    fillColor: '',
+    parentZoneId: '' as number | '',
   })
   const [selectedZone, setSelectedZone] = useState<ZoneData | null>(null)
   const [deleteZone, setDeleteZone] = useState<ZoneData | null>(null)
+  const [venueLayout, setVenueLayout] = useState<VenueLayoutData | null>(null)
+  const [arranging, setArranging] = useState(false)
 
   // Seat modals
   const [seatZoneFilter, setSeatZoneFilter] = useState<number | null>(null)
@@ -228,6 +277,80 @@ export default function AdminEventDetailPage({ params }: PageProps) {
     }
   }, [eventId])
 
+  // Load the venue layout config (canvas size + optional bg image) so the
+  // mini venue map preview can render at the correct aspect ratio.
+  const fetchVenueLayout = useCallback(async () => {
+    try {
+      const res = await api.get(`/event/${eventId}/layout`)
+      setVenueLayout(res.data?.venue ?? null)
+    } catch {
+      // Non-fatal — preview just won't render. The zone tab still works.
+    }
+  }, [eventId])
+
+  // One-click default placement for any zones that don't have layout values.
+  const handleAutoArrange = async () => {
+    setArranging(true)
+    try {
+      const res = await api.post(`/event/${eventId}/layout/auto-arrange`)
+      toast.success(`Auto-arranged ${res.data?.zonesUpdated ?? 0} zone(s)`)
+      await Promise.all([fetchZones(), fetchVenueLayout()])
+    } catch (error) {
+      showAxiosError(error, 'Auto-arrange failed')
+    } finally {
+      setArranging(false)
+    }
+  }
+
+  /**
+   * Commit a layout patch from the drag/resize editor.
+   *
+   * The backend's PUT /zone/update/{id} requires the full ZoneUpdateRequest
+   * (name/price/type/capacity/status are @NotBlank/@NotNull), so we send the
+   * existing zone metadata alongside the new layout fields. This keeps the
+   * editor decoupled from the rest of the form.
+   */
+  const commitZoneLayoutPatch = async (
+    zoneId: number,
+    patch: EditorLayoutPatch
+  ) => {
+    const z = zones.find((x) => x.id === zoneId)
+    if (!z) return
+    try {
+      await api.put(`/zone/update/${zoneId}`, {
+        name: z.name,
+        price: z.price,
+        type: z.type,
+        capacity: z.capacity,
+        status: z.status,
+        layoutX: patch.layoutX,
+        layoutY: patch.layoutY,
+        layoutWidth: patch.layoutWidth,
+        layoutHeight: patch.layoutHeight,
+      })
+      // Optimistically merge so the editor doesn't snap back while we re-fetch.
+      setZones((prev) =>
+        prev.map((zz) =>
+          zz.id === zoneId
+            ? {
+                ...zz,
+                layoutX: patch.layoutX,
+                layoutY: patch.layoutY,
+                layoutWidth: patch.layoutWidth,
+                layoutHeight: patch.layoutHeight,
+              }
+            : zz
+        )
+      )
+      // Refresh in background to pick up any server-side normalization.
+      fetchZones()
+    } catch (error) {
+      showAxiosError(error, 'Failed to save zone position')
+      // Revert by re-fetching authoritative state.
+      fetchZones()
+    }
+  }
+
   const fetchSeats = useCallback(async () => {
     try {
       const res = await api.get(`/seat/event/${eventId}`)
@@ -250,10 +373,14 @@ export default function AdminEventDetailPage({ params }: PageProps) {
   }, [eventId])
 
   useEffect(() => {
-    Promise.all([fetchEvent(), fetchVenues(), fetchZones(), fetchSeats()]).finally(() =>
-      setLoading(false)
-    )
-  }, [fetchEvent, fetchVenues, fetchZones, fetchSeats])
+    Promise.all([
+      fetchEvent(),
+      fetchVenues(),
+      fetchZones(),
+      fetchSeats(),
+      fetchVenueLayout(),
+    ]).finally(() => setLoading(false))
+  }, [fetchEvent, fetchVenues, fetchZones, fetchSeats, fetchVenueLayout])
 
   // Info handlers
   const handleSaveInfo = async () => {
@@ -298,8 +425,28 @@ export default function AdminEventDetailPage({ params }: PageProps) {
   }
 
   // Zone handlers
+  const blankZoneForm = {
+    name: '',
+    price: 0,
+    type: 'STANDARD',
+    capacity: 0,
+    status: 'AVAILABLE',
+    layoutX: '' as number | '',
+    layoutY: '' as number | '',
+    layoutWidth: '' as number | '',
+    layoutHeight: '' as number | '',
+    rowCount: '' as number | '',
+    colCount: '' as number | '',
+    stageDirection: '' as 'NORTH' | 'SOUTH' | 'EAST' | 'WEST' | '',
+    displayOrder: '' as number | '',
+    rotationDeg: '' as number | '',
+    zIndex: '' as number | '',
+    shape: '' as 'RECT' | 'ROUND_RECT' | 'ELLIPSE' | 'POLYGON' | '',
+    fillColor: '',
+    parentZoneId: '' as number | '',
+  }
   const openCreateZone = () => {
-    setZoneForm({ name: '', price: 0, type: 'STANDARD', capacity: 0, status: 'AVAILABLE' })
+    setZoneForm(blankZoneForm)
     setSelectedZone(null)
     setZoneModal('create')
   }
@@ -310,34 +457,65 @@ export default function AdminEventDetailPage({ params }: PageProps) {
       type: z.type,
       capacity: z.capacity,
       status: z.status,
+      layoutX: z.layoutX ?? '',
+      layoutY: z.layoutY ?? '',
+      layoutWidth: z.layoutWidth ?? '',
+      layoutHeight: z.layoutHeight ?? '',
+      rowCount: z.rowCount ?? '',
+      colCount: z.colCount ?? '',
+      stageDirection: z.stageDirection ?? '',
+      displayOrder: z.displayOrder ?? '',
+      rotationDeg: z.rotationDeg ?? '',
+      zIndex: z.zIndex ?? '',
+      shape: z.shape ?? '',
+      fillColor: z.fillColor ?? '',
+      parentZoneId: z.parentZoneId ?? '',
     })
     setSelectedZone(z)
     setZoneModal('edit')
   }
+  // Convert "" → undefined so the backend treats them as absent (partial update).
+  // Empty strings would otherwise blow up @NotNull / type coercion.
+  const cleanZonePayload = () => {
+    const numOrUndef = (v: number | '') => (v === '' ? undefined : Number(v))
+    const strOrUndef = (v: string) => (v === '' ? undefined : v)
+    return {
+      name: zoneForm.name,
+      price: zoneForm.price,
+      type: zoneForm.type,
+      capacity: zoneForm.capacity,
+      status: zoneForm.status,
+      layoutX: numOrUndef(zoneForm.layoutX),
+      layoutY: numOrUndef(zoneForm.layoutY),
+      layoutWidth: numOrUndef(zoneForm.layoutWidth),
+      layoutHeight: numOrUndef(zoneForm.layoutHeight),
+      rowCount: numOrUndef(zoneForm.rowCount),
+      colCount: numOrUndef(zoneForm.colCount),
+      stageDirection: strOrUndef(zoneForm.stageDirection),
+      displayOrder: numOrUndef(zoneForm.displayOrder),
+      rotationDeg: numOrUndef(zoneForm.rotationDeg),
+      zIndex: numOrUndef(zoneForm.zIndex),
+      shape: strOrUndef(zoneForm.shape),
+      fillColor: strOrUndef(zoneForm.fillColor),
+      parentZoneId: numOrUndef(zoneForm.parentZoneId),
+    }
+  }
   const handleZoneSubmit = async () => {
     try {
+      const payload = cleanZonePayload()
       if (zoneModal === 'create') {
-        await api.post('/zone/create', { eventId, ...zoneForm })
+        await api.post('/zone/create', { eventId, ...payload })
         toast.success('Zone created')
       } else if (selectedZone) {
-        await api.put(`/zone/update/${selectedZone.id}`, zoneForm)
+        await api.put(`/zone/update/${selectedZone.id}`, payload)
         toast.success('Zone updated')
       }
       setZoneModal(null)
       fetchZones()
       fetchSeats()
-    } catch (error: unknown) {
-      if (axios.isAxiosError(error)) {
-        if (error.response) {
-          toast.error(error.response.data?.message || 'Something went wrong')
-        } else if (error.request) {
-          toast.error('Cannot connect to server')
-        } else {
-          toast.error('Something went wrong')
-        }
-      } else {
-        toast.error('An unexpected error occurred')
-      }
+      fetchVenueLayout()
+    } catch (error) {
+      showAxiosError(error, 'Save zone failed')
     } finally {
       setLoading(false)
     }
@@ -538,7 +716,7 @@ export default function AdminEventDetailPage({ params }: PageProps) {
               </div>
               <div>
                 <Label>Description</Label>
-                <Input
+                <Textarea
                   className="mt-1"
                   value={infoForm.description}
                   onChange={(e) => setInfoForm((p) => ({ ...p, description: e.target.value }))}
@@ -646,14 +824,80 @@ export default function AdminEventDetailPage({ params }: PageProps) {
 
         {/* ZONES TAB */}
         <TabsContent value="zones">
-          <div className="mb-4 flex justify-between items-center">
+          <div className="mb-4 flex flex-wrap justify-between items-center gap-2">
             <p className="text-sm text-muted-foreground">
               Total capacity: {zones.reduce((sum, z) => sum + z.capacity, 0).toLocaleString()} seats
             </p>
-            <Button onClick={openCreateZone} className="cursor-pointer">
-              <Plus className="h-4 w-4" /> Add Zone
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleAutoArrange}
+                disabled={arranging || zones.length === 0}
+                className="cursor-pointer"
+                title="Fill in default map positions for any zones missing layout data"
+              >
+                {arranging ? 'Arranging…' : 'Auto-arrange map'}
+              </Button>
+              <Button onClick={openCreateZone} className="cursor-pointer">
+                <Plus className="h-4 w-4" /> Add Zone
+              </Button>
+            </div>
           </div>
+
+          {/* Drag-and-drop venue map editor — admin moves & resizes zones
+              with the mouse instead of typing pixel values. Coordinates are
+              persisted via PUT /zone/update/{id} on mouseup. */}
+          {venueLayout?.layoutWidth && venueLayout?.layoutHeight && zones.length > 0 && (
+            <div className="mb-4 rounded-lg border bg-muted/20 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Venue map editor
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Canvas {venueLayout.layoutWidth} × {venueLayout.layoutHeight}
+                </p>
+              </div>
+              <ZoneLayoutEditor
+                width={venueLayout.layoutWidth}
+                height={venueLayout.layoutHeight}
+                mapImageUrl={venueLayout.mapImageUrl ?? null}
+                stageX={venueLayout.stageX ?? null}
+                stageY={venueLayout.stageY ?? null}
+                stageWidth={venueLayout.stageWidth ?? null}
+                stageHeight={venueLayout.stageHeight ?? null}
+                zones={zones.map((z) => ({
+                  id: z.id,
+                  name: z.name,
+                  type: z.type,
+                  layoutX: z.layoutX,
+                  layoutY: z.layoutY,
+                  layoutWidth: z.layoutWidth,
+                  layoutHeight: z.layoutHeight,
+                  rotationDeg: z.rotationDeg,
+                  zIndex: z.zIndex,
+                  shape: z.shape,
+                  fillColor: z.fillColor,
+                }))}
+                selectedZoneId={selectedZone?.id ?? null}
+                onSelectZone={(zid) => {
+                  const z = zid ? zones.find((x) => x.id === zid) ?? null : null
+                  setSelectedZone(z)
+                }}
+                onCommit={async (zoneId, patch) => {
+                  await commitZoneLayoutPatch(zoneId, patch)
+                }}
+                onPlaceUnplaced={async (zoneId, patch) => {
+                  await commitZoneLayoutPatch(zoneId, patch)
+                }}
+              />
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Tip: click <strong>Auto-arrange map</strong> first to give
+                every zone a starting position, then drag &amp; resize for
+                fine-tuning. To rotate / change shape, open the zone in the
+                cards below.
+              </p>
+            </div>
+          )}
           {zones.length === 0 ? (
             <div className="rounded-xl border border-dashed py-16 text-center">
               <Grid3X3 className="mx-auto h-12 w-12 text-muted-foreground" />
@@ -937,6 +1181,133 @@ export default function AdminEventDetailPage({ params }: PageProps) {
                 </div>
               )}
             </div>
+
+            {/* === Map layout fields === */}
+            <div className="rounded-lg border border-dashed p-3 space-y-3">
+              <div>
+                <p className="text-sm font-semibold">Map Layout</p>
+                <p className="text-xs text-muted-foreground">
+                  Coordinates use the venue&apos;s logical canvas. Leave blank
+                  and use Auto-arrange to fill in defaults.
+                </p>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                <NumField label="X" value={zoneForm.layoutX}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, layoutX: v }))} />
+                <NumField label="Y" value={zoneForm.layoutY}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, layoutY: v }))} />
+                <NumField label="Width" value={zoneForm.layoutWidth}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, layoutWidth: v }))} />
+                <NumField label="Height" value={zoneForm.layoutHeight}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, layoutHeight: v }))} />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <NumField label="Rotation°" value={zoneForm.rotationDeg}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, rotationDeg: v }))} />
+                <NumField label="Z-Index" value={zoneForm.zIndex}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, zIndex: v }))} />
+                <NumField label="Display Order" value={zoneForm.displayOrder}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, displayOrder: v }))} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-xs">Stage Direction</Label>
+                  <Select
+                    value={zoneForm.stageDirection || 'unset'}
+                    onValueChange={(v) =>
+                      setZoneForm((p) => ({
+                        ...p,
+                        stageDirection:
+                          v === 'unset' ? '' : (v as 'NORTH' | 'SOUTH' | 'EAST' | 'WEST'),
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="mt-1 cursor-pointer h-9">
+                      <SelectValue placeholder="—" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unset">— (auto)</SelectItem>
+                      <SelectItem value="NORTH">North (stage above)</SelectItem>
+                      <SelectItem value="SOUTH">South (stage below)</SelectItem>
+                      <SelectItem value="EAST">East (stage right)</SelectItem>
+                      <SelectItem value="WEST">West (stage left)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Shape</Label>
+                  <Select
+                    value={zoneForm.shape || 'unset'}
+                    onValueChange={(v) =>
+                      setZoneForm((p) => ({
+                        ...p,
+                        shape:
+                          v === 'unset'
+                            ? ''
+                            : (v as 'RECT' | 'ROUND_RECT' | 'ELLIPSE' | 'POLYGON'),
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="mt-1 cursor-pointer h-9">
+                      <SelectValue placeholder="—" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unset">— (auto / RECT)</SelectItem>
+                      <SelectItem value="RECT">Rectangle</SelectItem>
+                      <SelectItem value="ROUND_RECT">Rounded rectangle</SelectItem>
+                      <SelectItem value="ELLIPSE">Ellipse</SelectItem>
+                      <SelectItem value="POLYGON">Polygon</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <NumField label="Rows" value={zoneForm.rowCount}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, rowCount: v }))} />
+                <NumField label="Cols" value={zoneForm.colCount}
+                  onChange={(v) => setZoneForm((p) => ({ ...p, colCount: v }))} />
+                <div>
+                  <Label className="text-xs">Fill color</Label>
+                  <Input
+                    className="mt-1 h-9"
+                    placeholder="#DC2626"
+                    value={zoneForm.fillColor}
+                    onChange={(e) =>
+                      setZoneForm((p) => ({ ...p, fillColor: e.target.value }))
+                    }
+                  />
+                </div>
+              </div>
+              <div>
+                <Label className="text-xs">In front of zone (parent)</Label>
+                <Select
+                  value={zoneForm.parentZoneId === '' ? 'none' : String(zoneForm.parentZoneId)}
+                  onValueChange={(v) =>
+                    setZoneForm((p) => ({ ...p, parentZoneId: v === 'none' ? '' : Number(v) }))
+                  }
+                >
+                  <SelectTrigger className="mt-1 cursor-pointer h-9">
+                    <SelectValue placeholder="— (none)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">— (none)</SelectItem>
+                    {zones
+                      .filter((z) => !selectedZone || z.id !== selectedZone.id)
+                      .map((z) => (
+                        <SelectItem key={z.id} value={String(z.id)}>
+                          {z.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Pick the zone closer to the stage. e.g. Premium&apos;s parent
+                  is VIP — booking page will show &quot;VIP section&quot;
+                  between the stage and Premium seats.
+                </p>
+              </div>
+            </div>
+
             <Button className="w-full cursor-pointer" onClick={handleZoneSubmit}>
               {zoneModal === 'create' ? 'Create Zone' : 'Save Changes'}
             </Button>
@@ -1087,6 +1458,159 @@ export default function AdminEventDetailPage({ params }: PageProps) {
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  )
+}
+
+/** Compact numeric input that returns "" for empty so the caller can send
+ *  it as undefined to the backend (partial-update semantics). */
+function NumField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number | ''
+  onChange: (v: number | '') => void
+}) {
+  return (
+    <div>
+      <Label className="text-xs">{label}</Label>
+      <Input
+        className="mt-1 h-9"
+        type="number"
+        value={value}
+        onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
+      />
+    </div>
+  )
+}
+
+/**
+ * Mini SVG of the venue map — purely renders zones using their layoutX/Y/W/H,
+ * shape, rotation, fillColor, etc. straight from props. No fallback or
+ * synthesized positions, mirroring what the booking page does.
+ */
+function ZoneMapPreview({
+  width,
+  height,
+  mapImageUrl,
+  zones,
+}: {
+  width: number
+  height: number
+  mapImageUrl: string | null
+  zones: ZoneData[]
+}) {
+  const TYPE_COLORS: Record<string, string> = {
+    VIP: '#DC2626',
+    PREMIUM: '#F97316',
+    STANDARD: '#22C55E',
+    ECONOMY: '#3B82F6',
+  }
+
+  const isPlaced = (z: ZoneData) =>
+    z.layoutX != null &&
+    z.layoutY != null &&
+    z.layoutWidth != null &&
+    z.layoutHeight != null
+
+  const placed = zones
+    .filter(isPlaced)
+    .sort((a, b) => (a.zIndex ?? 0) - (b.zIndex ?? 0))
+  const unplaced = zones.filter((z) => !isPlaced(z))
+
+  return (
+    <div className="space-y-2">
+      <div className="rounded-md border bg-background p-2">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          className="w-full h-auto max-h-[260px]"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {mapImageUrl && (
+            <image
+              href={mapImageUrl}
+              x={0}
+              y={0}
+              width={width}
+              height={height}
+              preserveAspectRatio="xMidYMid slice"
+              opacity={0.4}
+            />
+          )}
+          {/* Stage hint */}
+          <rect x={width * 0.25} y={20} width={width * 0.5} height={50}
+            rx={6} className="fill-foreground" />
+          <text x={width / 2} y={52} textAnchor="middle"
+            className="fill-background"
+            style={{ fontSize: 16, fontWeight: 700, letterSpacing: 4 }}>
+            STAGE
+          </text>
+
+          {placed.map((z) => {
+            const fill = z.fillColor || TYPE_COLORS[z.type] || '#6B7280'
+            const cx = (z.layoutX ?? 0) + (z.layoutWidth ?? 0) / 2
+            const cy = (z.layoutY ?? 0) + (z.layoutHeight ?? 0) / 2
+            const transform =
+              z.rotationDeg && z.rotationDeg !== 0
+                ? `rotate(${z.rotationDeg} ${cx} ${cy})`
+                : undefined
+            const rx =
+              z.shape === 'ROUND_RECT'
+                ? Math.min(z.layoutWidth ?? 0, z.layoutHeight ?? 0) * 0.18
+                : 6
+            return (
+              <g key={z.id} transform={transform}>
+                {z.shape === 'ELLIPSE' ? (
+                  <ellipse
+                    cx={cx}
+                    cy={cy}
+                    rx={(z.layoutWidth ?? 0) / 2}
+                    ry={(z.layoutHeight ?? 0) / 2}
+                    fill={`${fill}33`}
+                    stroke={fill}
+                    strokeWidth={2}
+                  />
+                ) : (
+                  <rect
+                    x={z.layoutX ?? 0}
+                    y={z.layoutY ?? 0}
+                    width={z.layoutWidth ?? 0}
+                    height={z.layoutHeight ?? 0}
+                    rx={rx}
+                    fill={`${fill}33`}
+                    stroke={fill}
+                    strokeWidth={2}
+                  />
+                )}
+                <text
+                  x={cx}
+                  y={cy + 5}
+                  textAnchor="middle"
+                  style={{ fontSize: 14, fontWeight: 700, fill }}
+                >
+                  {z.name}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      {unplaced.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 text-[11px]">
+          <span className="text-muted-foreground">Unplaced:</span>
+          {unplaced.map((z) => (
+            <span
+              key={z.id}
+              className="rounded-full border border-dashed px-2 py-0.5"
+              style={{ color: TYPE_COLORS[z.type] || '#6B7280' }}
+            >
+              {z.name}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
